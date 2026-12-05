@@ -18,8 +18,10 @@
  *   - any other value (3, "2", null, ...) → refused: an unknown version must
  *     never be read as a version this verifier understands
  *   - envelope canonicalVersion present and different from the signed one → refused
- *   - the registry says the coin is account bound and the seal is v1 → refused
- *     (a seal that names no account cannot back an account bound coin)
+ *   - the registry says the coin is account bound and the seal is v1 → refused,
+ *     including a version 1 input that still carries `bankAccountId` (the
+ *     pre-account-binding multi-bank reference). Naming an account does not
+ *     make the seal version 2.
  */
 
 'use strict';
@@ -75,7 +77,7 @@ export function classifySealVersion(signedPayload, { envelopeVersion, accountBou
       throw new SealVersionError('SEAL_ACCOUNT_MISSING', 'canonicalVersion 2 seal carries no bankAccountId: an account bound seal must name its account');
     }
   } else if (accountBound) {
-    throw new SealVersionError('SEAL_V1_FOR_ACCOUNT_BOUND', 'a version 1 seal (no account named) was presented for a coin the registry marks account bound');
+    throw new SealVersionError('SEAL_V1_FOR_ACCOUNT_BOUND', 'a version 1 seal was presented for a coin the registry marks account bound');
   }
   return { version, bankAccountId: typeof id === 'string' && id.length > 0 ? id : null };
 }

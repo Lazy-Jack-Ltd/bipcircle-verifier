@@ -186,6 +186,16 @@ describe('classifySealVersion', () => {
     assert.throws(() => classifySealVersion({ a: 1 }, { accountBound: true }), /SEAL_V1_FOR_ACCOUNT_BOUND/);
     assert.throws(() => classifySealVersion(null), /SEAL_PAYLOAD_MALFORMED/);
   });
+
+  test('a version 1 input that still carries bankAccountId is refused when account bound, and accepted when the flag is off', () => {
+    // The pre-account-binding multi-bank reference: bankAccountId is present, canonicalVersion is not 2.
+    // A mutant that throws only when the account id is missing would accept this and still pass the v1-with-no-account tests.
+    for (const payload of [{ bankAccountId: ACCT }, { bankAccountId: ACCT, canonicalVersion: 1 }]) {
+      assert.throws(() => classifySealVersion(payload, { accountBound: true }), /SEAL_V1_FOR_ACCOUNT_BOUND/);
+      assert.deepEqual(classifySealVersion(payload), { version: 1, bankAccountId: ACCT });
+      assert.deepEqual(classifySealVersion(payload, { accountBound: false }), { version: 1, bankAccountId: ACCT });
+    }
+  });
 });
 
 describe('reserve sum', () => {
@@ -211,6 +221,39 @@ describe('reserve sum', () => {
   test('accountBound is false unless the caller says true (control)', async () => {
     const v1 = (await signedSeal(balance())).seal;
     for (const o of [{}, { accountBound: false }, { accountBound: 'yes' }]) assert.equal(sum([v1], o).matchedSealCount, 1);
+  });
+
+  test('account bound applies after the currency filter: a v1 seal for another currency does not fail this cell', async () => {
+    const gbp = (await signedSeal(balance({ bankAccountId: ACCT }))).seal;
+    const eur = (await signedSeal(balance({ currency: 'EUR', availableBalance: '50.00' }))).seal;
+    const pair = [gbp, eur];
+    // Mutant killed: classifying with accountBound before the currency filter throws SEAL_V1_FOR_ACCOUNT_BOUND on the EUR seal.
+    const bound = sum(pair, { accountBound: true });
+    assert.equal(bound.matchedSealCount, 1);
+    assert.equal(bound.totalMinorUnits, 100000n);
+    const alone = sum([gbp], { accountBound: true });
+    assert.equal(alone.totalMinorUnits, 100000n);
+    // Control: the same pair with the flag off counts the GBP seal only.
+    const unbound = sum(pair);
+    assert.equal(unbound.matchedSealCount, 1);
+    assert.equal(unbound.totalMinorUnits, 100000n);
+    // Control: the EUR seal is a normal v1 seal. Its own cell, not account bound, still sums it.
+    const eurCell = sumBankReservesDetailed(pair, 2, 'EUR');
+    assert.equal(eurCell.matchedSealCount, 1);
+    assert.equal(eurCell.totalMinorUnits, 5000n);
+    // The EUR cell, were it account bound, refuses its own v1 seal.
+    assert.throws(() => sumBankReservesDetailed([eur], 2, 'EUR', { accountBound: true }), /SEAL_V1_FOR_ACCOUNT_BOUND/);
+    // Universal version rules still apply before the filter, to every balance seal.
+    assert.throws(() => sum([gbp, handSeal(balance({ currency: 'EUR', canonicalVersion: 3 }))], { accountBound: true }), /SEAL_VERSION_UNKNOWN/);
+    assert.throws(() => sum([gbp, handSeal(balance({ currency: 'EUR', canonicalVersion: 2 }))], { accountBound: true }), /SEAL_ACCOUNT_MISSING/);
+  });
+
+  test('a version 1 seal that carries bankAccountId is refused in the sum when the coin is account bound', () => {
+    const seal = handSeal(balance({ bankAccountId: ACCT }));
+    assert.throws(() => sum([seal], { accountBound: true }), /SEAL_V1_FOR_ACCOUNT_BOUND/);
+    // Control: the same seal sums when the coin is not account bound.
+    assert.equal(sum([seal]).totalMinorUnits, 100000n);
+    assert.equal(sum([seal], { accountBound: false }).matchedSealCount, 1);
   });
 });
 
@@ -275,6 +318,21 @@ describe('end to end through verify()', () => {
     const r = await run((await signedSeal(balance())).seal);
     assert.equal(r.verdict, 'FAIL');
     assert.ok(r.failures.some((f) => /SEAL_V1_FOR_ACCOUNT_BOUND/.test(f.reason)), JSON.stringify(r.failures));
+  });
+
+  test('FAIL: a version 1 seal that carries bankAccountId is refused for an account bound coin', async () => {
+    setReg(true);
+    const r = await run(handSeal(balance({ bankAccountId: ACCT })));
+    assert.equal(r.verdict, 'FAIL');
+    assert.ok(r.failures.some((f) => /SEAL_V1_FOR_ACCOUNT_BOUND/.test(f.reason)), JSON.stringify(r.failures));
+  });
+
+  test('control: the same version 1 seal with bankAccountId still PASSes when the coin is not account bound', async () => {
+    for (const flag of [undefined, false]) {
+      setReg(flag);
+      const r = await run(handSeal(balance({ bankAccountId: ACCT })));
+      assert.equal(r.verdict, 'PASS', JSON.stringify([r.failures, r.inconclusive]));
+    }
   });
 
   test('control: the same v1 seal still PASSes when the registry does not mark the coin account bound', async () => {

@@ -186,11 +186,15 @@ export function sumBankReservesDetailed(witnessSeals, decimals, reservesCurrency
     }
     const balanceStr = payload.availableBalance;
     if (typeof balanceStr !== 'string') continue; // seal isn't a balance read; skip
-    // G170: refuse an unknown canonical version, a v2 seal with no account, an
-    // envelope that disagrees with the signed bytes, and (when the registry
-    // says the coin is account bound) a v1 seal that names no account.
+    // G170: every balance seal is classified here for the rules that do not
+    // depend on which cell is being summed. An unknown canonical version, a
+    // v2 seal with no account, and an envelope that disagrees with the signed
+    // bytes are refused (the signature stage refuses them too). accountBound
+    // is NOT applied yet: one witness holds every currency, and a version 1
+    // seal for another currency is valid for its own cell.
+    let classified;
     try {
-      classifySealVersion(payload, { envelopeVersion: seal.canonicalVersion, accountBound: opts.accountBound === true });
+      classified = classifySealVersion(payload, { envelopeVersion: seal.canonicalVersion });
     } catch (err) {
       throw new Error(`sumBankReserves: seal ${seal.eventId} ${err.message}`);
     }
@@ -216,6 +220,16 @@ export function sumBankReservesDetailed(witnessSeals, decimals, reservesCurrency
     // Only count the token's reserves currency. An empty reservesCurrency means
     // "no config" — fall back to summing all currencies (still deduped).
     if (reservesCurrency && currency !== reservesCurrency) continue;
+    // Account-bound rule, only for seals that remain after the non-balance
+    // skip and the currency filter. A version 1 seal of another currency was
+    // skipped above and must not fail this cell.
+    if (opts.accountBound === true && classified.version !== 2) {
+      try {
+        classifySealVersion(payload, { envelopeVersion: seal.canonicalVersion, accountBound: true });
+      } catch (err) {
+        throw new Error(`sumBankReserves: seal ${seal.eventId} ${err.message}`);
+      }
+    }
     const provider = typeof payload.provider === 'string' ? payload.provider : '';
     // POR-MULTIBANK-ACCOUNT-01: account identity, when the producer signed one.
     const accountRefRaw = [payload.bankAccountId, payload.accountId, payload.connectionId]

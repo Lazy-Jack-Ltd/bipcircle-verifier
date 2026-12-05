@@ -27,9 +27,16 @@ the owner.)
   fails the ECDSA check because it changes the signed bytes.
 - Registry: new optional per-token field `accountBound` (boolean, default false; no schema
   bump). For an account bound coin a version 1 seal is refused
-  (`SEAL_V1_FOR_ACCOUNT_BOUND`) and the cell fails. No pinned token sets it yet.
-- Both checks run in the signature stage (a refused seal counts as not verified) and in the
-  reserve sum.
+  (`SEAL_V1_FOR_ACCOUNT_BOUND`) and the cell fails. A version 1 seal that still carries
+  `bankAccountId` is still version 1 and is refused the same way. No pinned token sets
+  the flag yet.
+- Unknown versions, a version 2 seal with no account, and an envelope that disagrees with
+  the signed bytes are refused in the signature stage (a refused seal counts as not
+  verified) and again for every balance seal in the reserve sum. The signature stage does
+  not see `accountBound`.
+- The account-bound refusal runs in the per-cell reserve sum, after the non-balance skip
+  and the currency filter, and only for seals of the cell being summed. A version 1 seal
+  for another currency in the same witness is a valid seal and is judged by its own cell.
 - Tests: `test/sealV2.test.js`, using the bank service signer vendored in
   `test/fixtures/vendored/bankServiceSealSigner.mjs`. No new runtime dependency.
 
