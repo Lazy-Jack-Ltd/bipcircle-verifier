@@ -16,6 +16,8 @@
 
 'use strict';
 
+import { classifySealVersion } from './sealVersion.js';
+
 const ETH_TOTAL_SUPPLY_SELECTOR = '0x18160ddd';
 const DEFAULT_FETCH_TIMEOUT_MS = 15000;
 
@@ -184,6 +186,14 @@ export function sumBankReservesDetailed(witnessSeals, decimals, reservesCurrency
     }
     const balanceStr = payload.availableBalance;
     if (typeof balanceStr !== 'string') continue; // seal isn't a balance read; skip
+    // G170: refuse an unknown canonical version, a v2 seal with no account, an
+    // envelope that disagrees with the signed bytes, and (when the registry
+    // says the coin is account bound) a v1 seal that names no account.
+    try {
+      classifySealVersion(payload, { envelopeVersion: seal.canonicalVersion, accountBound: opts.accountBound === true });
+    } catch (err) {
+      throw new Error(`sumBankReserves: seal ${seal.eventId} ${err.message}`);
+    }
     // POR-SEAL-FRESHNESS-01: a balance seal MUST be from the balance endpoint —
     // reject any bank-kid-signed blob of another endpoint/type being summed as a
     // reserve. Enforced only when the caller pins expectedEndpoint (real flow does).

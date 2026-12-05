@@ -560,9 +560,9 @@ export async function verify({
         // the currency filter is now ALWAYS a non-empty cell currency, so a
         // missing registry field can no longer switch the filter off.
         const reserves = sumBankReservesDetailed(witness.seals, cellDecimals, cellCurrency, {
-          asOfDate: witness.asOfDate,
-          maxSealAgeHours: 48,
+          asOfDate: witness.asOfDate, maxSealAgeHours: 48,
           expectedEndpoint: '/v1/balance',
+          accountBound: cellTokens.some((t) => t.accountBound === true),
         });
 
         const perToken = [];

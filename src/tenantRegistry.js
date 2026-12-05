@@ -26,8 +26,11 @@
  *     bank-service signing key (defends Pro F1 by binding the JWKS
  *     identity to operator-supplied source rather than user-supplied
  *     URL)
- *   - token: { chain, contract|issuer, currency, decimals } — for
- *     the on-chain supply comparison (forward-port from 0.2.0)
+ *   - token: { chain, contract|issuer, currency, decimals, accountBound? } — for
+ *     the on-chain supply comparison (forward-port from 0.2.0). Optional
+ *     `accountBound: true` marks a coin whose reserves are read per named bank
+ *     account: only canonicalVersion 2 seals (signed bankAccountId) may back
+ *     it, and a version 1 seal is refused (G170)
  *
  * Updates: a new tenant onboarding to v2 seals flips on via an
  * operator PR to src/tenants.json, followed by a new verifier
@@ -125,6 +128,13 @@ function normaliseTenant(t) {
   const normalisedTokens = Array.isArray(t.tokens)
     ? t.tokens
     : (t.token ? [t.token] : []);
+  // Optional `accountBound` (default false): the coin's reserves are read per
+  // named bank account, so only canonicalVersion 2 seals may back it (G170).
+  for (const tok of normalisedTokens) {
+    if (tok && tok.accountBound !== undefined && typeof tok.accountBound !== 'boolean') {
+      throw new Error(`tenantRegistry: tenant '${t.tenantId}' token accountBound must be true or false, got ${JSON.stringify(tok.accountBound)}`);
+    }
+  }
 
   // Deprecated alias. An entry may use either name, but if it sets both to
   // DIFFERENT accounts the two disagree about the F2 trust root and there

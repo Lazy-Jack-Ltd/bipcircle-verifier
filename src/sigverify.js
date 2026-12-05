@@ -25,6 +25,7 @@
 import crypto from 'node:crypto';
 
 import { leafDigest } from './merkle.js';
+import { classifySealVersion } from './sealVersion.js';
 
 export function verifySealSignatures({ witnessSeals, jwksByKid }) {
   const results = [];
@@ -32,6 +33,19 @@ export function verifySealSignatures({ witnessSeals, jwksByKid }) {
   for (const seal of witnessSeals) {
     const canonicalBytes = Buffer.from(seal.canonicalInput, 'base64');
     const signatureBytes = Buffer.from(seal.signature, 'base64');
+    // Canonical version of the SIGNED bytes (v1 as before, v2 account bound,
+    // anything else refused). A refused version never counts as verified.
+    let versionError = null;
+    try {
+      classifySealVersion(JSON.parse(canonicalBytes.toString('utf8')), { envelopeVersion: seal.canonicalVersion });
+    } catch (err) {
+      versionError = err.code ? err.message : `SEAL_PAYLOAD_MALFORMED: ${err.message}`;
+    }
+    if (versionError) {
+      results.push({ eventId: seal.eventId, publicKeyId: seal.publicKeyId, ok: false, reason: versionError });
+      leaves.push(leafDigest(canonicalBytes));
+      continue;
+    }
     const key = jwksByKid.get(seal.publicKeyId);
     if (!key) {
       results.push({

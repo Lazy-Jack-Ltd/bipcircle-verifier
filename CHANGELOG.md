@@ -7,6 +7,32 @@ All notable changes to `@lazyjackorg/bipcircle-verifier`.
 > never published, so no third party has ever run them. 0.7.0 is therefore the first
 > release to carry the 0.5.0 and 0.6.0 work, and the notes for all three are below.
 
+## [Unreleased]
+
+**The verifier reads the account bound (canonicalVersion 2) bank-service seal.**
+
+The bank service now signs a balance answer for a named account with `canonicalVersion: 2`
+in the signed canonical input and the envelope, and `bankAccountId` in the payload. Until
+this change a coin bound seal could not be vouched for externally. (G170; the release is
+the owner.)
+
+- `buildCanonicalInput` takes an optional `canonicalVersion`. Absent or `1` is exactly the
+  old input. `2` requires a non-empty `bankAccountId` in the payload and adds
+  `canonicalVersion: 2`, byte for byte as the bank signer does. Any other value throws.
+- New `src/sealVersion.js`. The version is read from the SIGNED bytes: absent or 1 is
+  version 1 (old attestations keep verifying unchanged); 2 needs a non-empty string
+  `bankAccountId` (`SEAL_ACCOUNT_MISSING`); anything else is refused
+  (`SEAL_VERSION_UNKNOWN`); an envelope `canonicalVersion` that disagrees with the signed
+  bytes is refused (`SEAL_VERSION_MISMATCH`). Swapping or dropping the account already
+  fails the ECDSA check because it changes the signed bytes.
+- Registry: new optional per-token field `accountBound` (boolean, default false; no schema
+  bump). For an account bound coin a version 1 seal is refused
+  (`SEAL_V1_FOR_ACCOUNT_BOUND`) and the cell fails. No pinned token sets it yet.
+- Both checks run in the signature stage (a refused seal counts as not verified) and in the
+  reserve sum.
+- Tests: `test/sealV2.test.js`, using the bank service signer vendored in
+  `test/fixtures/vendored/bankServiceSealSigner.mjs`. No new runtime dependency.
+
 ## [0.7.1] — 2026-09-30
 
 **A tenant can be pinned to more than one bank-service deployment, and `tvvin-sandbox` now is.**
