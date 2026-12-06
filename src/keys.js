@@ -4,6 +4,7 @@
  * Endpoint: ${bankServiceUrl}/.well-known/bank-service-keys
  * Response shape per RFC 7517: { keys: [JWK, ...] }
  * Each JWK has kid + kty=EC + crv=P-256 + use=sig + alg=ES256 + x,y.
+ * v0.8.0: a kty=AKP alg=ML-DSA-65 entry (pub = base64url raw key) is also read.
  *
  * Returns a Map<kid, crypto.KeyObject> ready for ECDSA verification.
  * The verifier matches seal.publicKeyId against kid to select the
@@ -14,12 +15,19 @@
 
 import crypto from 'node:crypto';
 
+import { importMlDsaJwk } from './sigverify.js';
+
 // Self-audit (v0.1.1): bounded fetch — bank-service /.well-known should
 // respond in well under a second; 10s timeout catches a dead endpoint
 // without dragging out the verifier.
 const DEFAULT_FETCH_TIMEOUT_MS = 10000;
 
-export async function fetchJwks({ bankServiceUrl, fetchImpl = fetch, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS }) {
+/**
+ * v0.8.0: returns { ecKeys: Map<kid, KeyObject>, pqKeys: Map<kid, {pub, keyObject|null}> }.
+ * pqKeys holds ML-DSA-65 'AKP' entries (IETF JOSE/COSE ML-DSA draft). Any other key type is
+ * still skipped, exactly as before. fetchJwks below keeps its old return type (EC keys only).
+ */
+export async function fetchKeySet({ bankServiceUrl, fetchImpl = fetch, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS }) {
   if (typeof bankServiceUrl !== 'string' || !bankServiceUrl.startsWith('https://')) {
     throw new Error(`fetchJwks: bankServiceUrl must be https://, got '${bankServiceUrl}'`);
   }
@@ -34,8 +42,21 @@ export async function fetchJwks({ bankServiceUrl, fetchImpl = fetch, timeoutMs =
   }
 
   const keysByKid = new Map();
+  const pqKeysByKid = new Map();
   for (const jwk of body.keys) {
     if (!jwk || typeof jwk.kid !== 'string' || jwk.kid.length === 0) continue;
+    if (jwk.kty === 'AKP') {
+      // ML-DSA-65 only; any other AKP algorithm, or a malformed one, is skipped like any unknown type.
+      const pq = importMlDsaJwk(jwk);
+      if (!pq) continue;
+      if (keysByKid.has(jwk.kid) || pqKeysByKid.has(jwk.kid)) {
+        throw new Error(
+          `fetchJwks: JWKS at ${url} contains duplicate kid '${jwk.kid}' — refusing to load (potential key-substitution attack)`,
+        );
+      }
+      pqKeysByKid.set(jwk.kid, pq);
+      continue;
+    }
     if (jwk.kty !== 'EC' || jwk.crv !== 'P-256') {
       // Algorithm pin: skip anything that isn't EC P-256.
       continue;
@@ -55,7 +76,7 @@ export async function fetchJwks({ bankServiceUrl, fetchImpl = fetch, timeoutMs =
     // controls the JWKS could otherwise insert a duplicate kid with
     // their own key, causing the Map.set to overwrite the legitimate
     // entry. Throwing here makes the operator notice immediately.
-    if (keysByKid.has(jwk.kid)) {
+    if (keysByKid.has(jwk.kid) || pqKeysByKid.has(jwk.kid)) {
       throw new Error(
         `fetchJwks: JWKS at ${url} contains duplicate kid '${jwk.kid}' — refusing to load (potential key-substitution attack)`,
       );
@@ -73,5 +94,9 @@ export async function fetchJwks({ bankServiceUrl, fetchImpl = fetch, timeoutMs =
   if (keysByKid.size === 0) {
     throw new Error(`fetchJwks: ${url} returned zero valid EC P-256 keys`);
   }
-  return keysByKid;
+  return { ecKeys: keysByKid, pqKeys: pqKeysByKid };
+}
+
+export async function fetchJwks(opts) {
+  return (await fetchKeySet(opts)).ecKeys;
 }

@@ -7,6 +7,16 @@ All notable changes to `@lazyjackorg/bipcircle-verifier`.
 > never published, so no third party has ever run them. 0.7.0 is therefore the first
 > release to carry the 0.5.0 and 0.6.0 work, and the notes for all three are below.
 
+## [0.8.0] — 2026-12-06 (not published)
+
+**Accepts the bank service v3 seal: ES256 plus a post quantum ML-DSA-65 signature, both required.**
+
+- New witness `protocolVersion` **v4** (same RFC-6962 Merkle tree as v3). Every seal entry carries `signatures: [ES256, ML-DSA-65]`, each `{alg, kid, sig}` over the same `canonicalInput`. Both are required; an older verifier refuses v4 loudly (unsupported protocolVersion) instead of ignoring the second signature. `signatures` in a v1-v3 witness is refused.
+- `src/keys.js`: reads `kty: "AKP"`, `alg: "ML-DSA-65"` key list entries (new `fetchKeySet`; `fetchJwks` still returns the P-256 map). Wrong length or other AKP algorithms are skipped like any unknown type; a kid repeated across entries is refused; every kid must match the pinned `kidPattern`.
+- `src/sigverify.js`: the one signature helper. ML-DSA-65 is verified with `node:crypto` where it exists (Node 24.7+). On an older Node the PQ signature is reported as "present, not checked on this Node" without failing, ES256 and all structural checks still run, and the human report says so.
+- Each signature is bound to its kid: the ES256 entry must equal `publicKeyId` and `signature`; the ML-DSA kid must be a key the pinned deployment advertises.
+- Order of release: this verifier first, then BIPCircle, then the bank service emits v3. See the bank service SEAL-V3-REPORT.md.
+
 ## [0.7.1] — 2026-09-30
 
 **A tenant can be pinned to more than one bank-service deployment, and `tvvin-sandbox` now is.**

@@ -82,7 +82,7 @@ export function computeMerkleRootV2(leafHexDigests) {
  * @returns {string|null}
  */
 export function computeMerkleRootForVersion(leafHexDigests, protocolVersion) {
-  return (protocolVersion === 'v2' || protocolVersion === 'v3')
+  return (protocolVersion === 'v2' || protocolVersion === 'v3' || protocolVersion === 'v4')
     ? computeMerkleRootV2(leafHexDigests)
     : computeMerkleRoot(leafHexDigests);
 }

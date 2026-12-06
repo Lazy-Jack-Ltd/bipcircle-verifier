@@ -49,7 +49,7 @@
 
 import { fetchAttestationTx } from './xrpl.js';
 import { fetchAndValidateWitness } from './witness.js';
-import { fetchJwks } from './keys.js';
+import { fetchKeySet } from './keys.js';
 import { verifySealSignatures } from './sigverify.js';
 import { computeMerkleRootForVersion } from './merkle.js';
 import { lookupTenant, selectBankService } from './tenantRegistry.js';
@@ -374,10 +374,12 @@ export async function verify({
 
   // Stage 3: JWKS + kid pattern binding
   let jwksByKid;
+  let pqKeysByKid;
   try {
-    jwksByKid = await fetchJwks({ bankServiceUrl: bankService.bankServiceUrl, fetchImpl });
+    ({ ecKeys: jwksByKid, pqKeys: pqKeysByKid } = await fetchKeySet({ bankServiceUrl: bankService.bankServiceUrl, fetchImpl }));
     if (bankService.kidRegex) {
-      for (const kid of jwksByKid.keys()) {
+      // Every advertised kid, P-256 and ML-DSA-65 alike, must match the pinned pattern.
+      for (const kid of [...jwksByKid.keys(), ...pqKeysByKid.keys()]) {
         if (!bankService.kidRegex.test(kid)) {
           throw new Error(
             `JWKS_KID_PATTERN_MISMATCH: JWKS advertised kid '${kid}' that does not match the tenant's pinned pattern. ` +
@@ -392,6 +394,7 @@ export async function verify({
       bankServiceUrl: bankService.bankServiceUrl,
       keyCount: jwksByKid.size,
       kids: [...jwksByKid.keys()],
+      pqKids: [...pqKeysByKid.keys()],
     };
   } catch (err) {
     result.failures.push({ stage: 'jwks', reason: err.message });
@@ -403,6 +406,8 @@ export async function verify({
   const { results: sigResults, leaves } = verifySealSignatures({
     witnessSeals: witness.seals,
     jwksByKid,
+    pqKeysByKid,
+    protocolVersion: witness.protocolVersion,
   });
   const sigFailures = sigResults.filter((r) => !r.ok);
   result.stages.signatures = {
@@ -410,6 +415,11 @@ export async function verify({
     sealsVerified: sigResults.filter((r) => r.ok).length,
     sealsTotal: sigResults.length,
     failures: sigFailures,
+    pq: {
+      verified: sigResults.filter((r) => r.pq === 'verified').length,
+      unchecked: sigResults.filter((r) => r.pq === 'unchecked').length,
+      failed: sigResults.filter((r) => r.pq === 'failed').length,
+    },
   };
 
   // POR-MERKLE-V1-MALLEABLE-02: dispatch the Merkle algorithm on the witness's

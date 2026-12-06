@@ -22,7 +22,13 @@ import crypto from 'node:crypto';
 // FAIL — SUPPORTED_PROTOCOL_VERSIONS is the protocol's only fail-closed
 // evolution lever, and the producer MUST stamp v3 the moment it emits
 // multi-account witnesses.
-const SUPPORTED_PROTOCOL_VERSIONS = new Set(['v1', 'v2', 'v3']);
+//
+// v4 (SEAL-V3, 0.8.0): same Merkle tree as v3, but every seal entry ALSO carries
+// `signatures` = [{alg:'ES256',kid,sig},{alg:'ML-DSA-65',kid,sig}], the bank service v3
+// seal's two signatures over the same canonicalInput. Both are required, so this is a new
+// protocolVersion: an older verifier refuses it loudly instead of ignoring the second
+// signature. `signatures` is NOT allowed in a v1-v3 witness (no silent partial read).
+const SUPPORTED_PROTOCOL_VERSIONS = new Set(['v1', 'v2', 'v3', 'v4']);
 // Self-audit (v0.1.1): bounded fetch — witness files are operator-
 // hosted but cold or rate-limited GCS responses must not hang the
 // verifier. 30s gives slack for slow regional fetches.
@@ -90,6 +96,17 @@ export async function fetchAndValidateWitness({ witnessUrl, expectedWitnessSha25
       if (typeof s[f] !== 'string' || s[f].length === 0) {
         throw new Error(`WITNESS_SCHEMA: seals[${i}].${f} missing or empty`);
       }
+    }
+    if (witness.protocolVersion === 'v4') {
+      const sg = s.signatures;
+      const okShape = Array.isArray(sg) && sg.length === 2
+        && sg[0] && sg[0].alg === 'ES256' && sg[1] && sg[1].alg === 'ML-DSA-65'
+        && sg.every((e) => typeof e.kid === 'string' && e.kid.length > 0 && typeof e.sig === 'string' && e.sig.length > 0);
+      if (!okShape) {
+        throw new Error(`WITNESS_SCHEMA: seals[${i}].signatures must be exactly [ES256, ML-DSA-65] entries, each with kid and sig, in a v4 witness`);
+      }
+    } else if (s.signatures !== undefined) {
+      throw new Error(`WITNESS_SCHEMA: seals[${i}].signatures is only valid in a v4 witness (this one is ${witness.protocolVersion})`);
     }
   }
 
