@@ -50,7 +50,7 @@
 import { fetchAttestationTx } from './xrpl.js';
 import { fetchAndValidateWitness } from './witness.js';
 import { fetchKeySet } from './keys.js';
-import { verifySealSignatures } from './sigverify.js';
+import { verifySealSignatures, mlDsaSupported } from './sigverify.js';
 import { computeMerkleRootForVersion } from './merkle.js';
 import { lookupTenant, selectBankService } from './tenantRegistry.js';
 import {
@@ -93,6 +93,8 @@ export async function verify({
   ethRpcUrl,
   fetchImpl = fetch,
   skipOnChainSupply = false,
+  // Test seam: lets a test run the "Node without ML-DSA" path on a Node that has it. Not a CLI flag.
+  mlDsaAvailable = mlDsaSupported(),
 }) {
   const result = {
     verdict: 'PENDING',
@@ -408,6 +410,7 @@ export async function verify({
     jwksByKid,
     pqKeysByKid,
     protocolVersion: witness.protocolVersion,
+    mlDsaAvailable,
   });
   const sigFailures = sigResults.filter((r) => !r.ok);
   result.stages.signatures = {
@@ -421,6 +424,15 @@ export async function verify({
       failed: sigResults.filter((r) => r.pq === 'failed').length,
     },
   };
+
+  // SEAL-V3: a post quantum signature that was present but not checked (Node below 24.7) is a
+  // check that did not run, so the verdict is capped at INCONCLUSIVE, never PASS.
+  if (result.stages.signatures.pq.unchecked > 0) {
+    result.inconclusive.push({
+      stage: 'signatures',
+      reason: `PQ_SIGNATURE_UNCHECKED: ${result.stages.signatures.pq.unchecked} ML-DSA-65 signature(s) were present but NOT checked because this Node has no ML-DSA (needs Node 24.7 or newer). Only the P-256 signature was verified, so the verdict cannot be PASS.`,
+    });
+  }
 
   // POR-MERKLE-V1-MALLEABLE-02: dispatch the Merkle algorithm on the witness's
   // declared protocolVersion. v2 witnesses use the RFC-6962 domain-separated

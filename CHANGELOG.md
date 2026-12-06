@@ -13,7 +13,8 @@ All notable changes to `@lazyjackorg/bipcircle-verifier`.
 
 - New witness `protocolVersion` **v4** (same RFC-6962 Merkle tree as v3). Every seal entry carries `signatures: [ES256, ML-DSA-65]`, each `{alg, kid, sig}` over the same `canonicalInput`. Both are required; an older verifier refuses v4 loudly (unsupported protocolVersion) instead of ignoring the second signature. `signatures` in a v1-v3 witness is refused.
 - `src/keys.js`: reads `kty: "AKP"`, `alg: "ML-DSA-65"` key list entries (new `fetchKeySet`; `fetchJwks` still returns the P-256 map). Wrong length or other AKP algorithms are skipped like any unknown type; a kid repeated across entries is refused; every kid must match the pinned `kidPattern`.
-- `src/sigverify.js`: the one signature helper. ML-DSA-65 is verified with `node:crypto` where it exists (Node 24.7+). On an older Node the PQ signature is reported as "present, not checked on this Node" without failing, ES256 and all structural checks still run, and the human report says so.
+- `src/sigverify.js`: the one signature helper. ML-DSA-65 is verified with `node:crypto` where it exists (Node 24.7+). On an older Node the PQ signature is reported as "present, not checked on this Node", ES256 and all structural checks still run, the human report says so, and the verdict is INCONCLUSIVE (never PASS) because a check did not run. A bad P-256 signature is still FAIL.
+- `src/tenants.json`: both kidPatterns allow exactly the current key name and the `-pq` name (`tvvin-sandbox-signer(-pq)?`, `tvvin-signer(-pq)?`), anchored; any other key name still fails the whole key list.
 - Each signature is bound to its kid: the ES256 entry must equal `publicKeyId` and `signature`; the ML-DSA kid must be a key the pinned deployment advertises.
 - Order of release: this verifier first, then BIPCircle, then the bank service emits v3. See the bank service SEAL-V3-REPORT.md.
 

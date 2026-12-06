@@ -124,6 +124,20 @@ test('v4 seal: valid ES256 but bad ML-DSA is still a FAIL (both required)', need
   assert.equal(results[0].pq, 'failed');
 });
 
+test('v4 seal: signature valid under key A but kid names key B FAILS (the kid selects the key)', needMlDsa, async () => {
+  const m = material();
+  const KID_PQ_B = KID_PQ.replace('/1', '/2');
+  const b = crypto.generateKeyPairSync('ml-dsa-65');
+  const s = makeSeal(m); // ML-DSA signature is valid under key A (listed as KID_PQ)
+  s.signatures[1] = { ...s.signatures[1], kid: KID_PQ_B };
+  const ks = await keySetFor(m, [{ kty: 'AKP', alg: 'ML-DSA-65', pub: b.publicKey.export({ format: 'jwk' }).pub, use: 'sig', kid: KID_PQ_B }]);
+  assert.equal(ks.pqKeys.size, 2);
+  const { results } = run([s], ks);
+  assert.equal(results[0].ok, false);
+  assert.equal(results[0].pq, 'failed');
+  assert.match(results[0].reason, /ML_DSA_VERIFY_FAILED/);
+});
+
 test('v4 seal: ML-DSA kid not in the key list FAILS', async () => {
   const m = material();
   const s = makeSeal(m);
@@ -157,6 +171,10 @@ test('Node without ML-DSA: ES256 checked, PQ reported present-not-checked, never
   const { results } = run([makeSeal(m)], await keySetFor(m), { mlDsaAvailable: false });
   assert.equal(results[0].ok, true, results[0].reason);
   assert.equal(results[0].pq, 'unchecked');
+  // Stricter (fix round): an unchecked PQ signature is never counted as verified. The seal level
+  // flag only says nothing FAILED; the verdict for such a witness is INCONCLUSIVE, asserted end to
+  // end in sealV3.verdict.test.js.
+  assert.notEqual(results[0].pq, 'verified');
 });
 
 test('Node without ML-DSA: a bad ES256 signature still FAILS', async () => {
@@ -177,10 +195,16 @@ test('pre-v4 witness seals are verified exactly as before (no pq field in play)'
 });
 
 test('report says how many PQ signatures were not checked', () => {
+  // Stricter (fix round): the verdict printed next to an unchecked count is INCONCLUSIVE, not PASS.
   const text = renderHuman({
-    verdict: 'PASS', failures: [], stages: { signatures: { ok: true, sealsVerified: 2, sealsTotal: 2, pq: { verified: 0, unchecked: 2, failed: 0 } } },
+    verdict: 'INCONCLUSIVE', failures: [],
+    inconclusive: [{ stage: 'signatures', reason: 'PQ_SIGNATURE_UNCHECKED: 2 ML-DSA-65 signature(s) were present but NOT checked' }],
+    stages: { signatures: { ok: true, sealsVerified: 2, sealsTotal: 2, pq: { verified: 0, unchecked: 2, failed: 0 } } },
   });
   assert.match(text, /2 present but not checked on this Node/);
+  assert.match(text, /INCONCLUSIVE/);
+  assert.doesNotMatch(text, /VERDICT: PASS/);
+  assert.match(text, /PQ_SIGNATURE_UNCHECKED/);
 });
 
 // ---- witness structure + Merkle -----------------------------------------------------------------
@@ -216,6 +240,22 @@ test('witness: v4 seal missing, wrongly ordered or with a wrong alg in signature
   const s2 = makeSeal(m);
   s2.signatures[1] = { ...s2.signatures[1], alg: 'ML-DSA-44' };
   await assert.rejects(() => loadWitness('v4', [s2]), /signatures must be exactly/);
+});
+
+test('witness: a downgraded body (v3, no signatures) against the anchored hash of the v4 body is WITNESS_TAMPERED', async () => {
+  const m = material();
+  const root = 'a'.repeat(64);
+  const seals = [makeSeal(m)];
+  const base = { asOfDate: '2026-12-06', tenantId: 't', bankServicePublicKeyId: KID_HSM, sealMerkleRoot: root, sealCount: 1 };
+  const v4Bytes = Buffer.from(JSON.stringify({ protocolVersion: 'v4', ...base, seals }), 'utf8');
+  const anchoredSha = crypto.createHash('sha256').update(v4Bytes).digest('hex');
+  const { signatures, ...stripped } = seals[0];
+  const downgraded = Buffer.from(JSON.stringify({ protocolVersion: 'v3', ...base, seals: [stripped] }), 'utf8');
+  const fetchImpl = async () => ({ ok: true, status: 200, arrayBuffer: async () => downgraded.buffer.slice(downgraded.byteOffset, downgraded.byteOffset + downgraded.byteLength) });
+  await assert.rejects(
+    () => fetchAndValidateWitness({ witnessUrl: 'https://w.example/w.json', expectedWitnessSha256: anchoredSha, expectedMerkleRoot: root, fetchImpl }),
+    /WITNESS_TAMPERED/,
+  );
 });
 
 test('witness: signatures inside a v3 (or older) witness is refused, not ignored', async () => {
