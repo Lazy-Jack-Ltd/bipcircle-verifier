@@ -117,6 +117,9 @@ export function renderHuman(result, { network = 'mainnet', txHash } = {}) {
   }
   const sig = result.stages?.signatures;
   if (sig) L.push(`  signatures: ${sig.sealsVerified}/${sig.sealsTotal} OK`);
+  if (sig && sig.pq && (sig.pq.verified + sig.pq.unchecked + sig.pq.failed) > 0) {
+    L.push(`  post quantum (ML-DSA-65): ${sig.pq.verified} verified, ${sig.pq.unchecked} present but not checked on this Node (needs Node 24.7+), ${sig.pq.failed} failed`);
+  }
   const mk = result.stages?.merkle;
   if (mk) L.push(`  merkle root: ${mk.ok ? 'OK' : 'MISMATCH'}`);
 

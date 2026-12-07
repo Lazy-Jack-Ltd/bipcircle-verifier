@@ -49,8 +49,8 @@
 
 import { fetchAttestationTx } from './xrpl.js';
 import { fetchAndValidateWitness } from './witness.js';
-import { fetchJwks } from './keys.js';
-import { verifySealSignatures } from './sigverify.js';
+import { fetchKeySet } from './keys.js';
+import { verifySealSignatures, mlDsaSupported } from './sigverify.js';
 import { computeMerkleRootForVersion } from './merkle.js';
 import { lookupTenant, selectBankService } from './tenantRegistry.js';
 import {
@@ -93,6 +93,8 @@ export async function verify({
   ethRpcUrl,
   fetchImpl = fetch,
   skipOnChainSupply = false,
+  // Test seam: lets a test run the "Node without ML-DSA" path on a Node that has it. Not a CLI flag.
+  mlDsaAvailable = mlDsaSupported(),
 }) {
   const result = {
     verdict: 'PENDING',
@@ -374,10 +376,12 @@ export async function verify({
 
   // Stage 3: JWKS + kid pattern binding
   let jwksByKid;
+  let pqKeysByKid;
   try {
-    jwksByKid = await fetchJwks({ bankServiceUrl: bankService.bankServiceUrl, fetchImpl });
+    ({ ecKeys: jwksByKid, pqKeys: pqKeysByKid } = await fetchKeySet({ bankServiceUrl: bankService.bankServiceUrl, fetchImpl }));
     if (bankService.kidRegex) {
-      for (const kid of jwksByKid.keys()) {
+      // Every advertised kid, P-256 and ML-DSA-65 alike, must match the pinned pattern.
+      for (const kid of [...jwksByKid.keys(), ...pqKeysByKid.keys()]) {
         if (!bankService.kidRegex.test(kid)) {
           throw new Error(
             `JWKS_KID_PATTERN_MISMATCH: JWKS advertised kid '${kid}' that does not match the tenant's pinned pattern. ` +
@@ -392,6 +396,7 @@ export async function verify({
       bankServiceUrl: bankService.bankServiceUrl,
       keyCount: jwksByKid.size,
       kids: [...jwksByKid.keys()],
+      pqKids: [...pqKeysByKid.keys()],
     };
   } catch (err) {
     result.failures.push({ stage: 'jwks', reason: err.message });
@@ -403,6 +408,9 @@ export async function verify({
   const { results: sigResults, leaves } = verifySealSignatures({
     witnessSeals: witness.seals,
     jwksByKid,
+    pqKeysByKid,
+    protocolVersion: witness.protocolVersion,
+    mlDsaAvailable,
   });
   const sigFailures = sigResults.filter((r) => !r.ok);
   result.stages.signatures = {
@@ -410,7 +418,21 @@ export async function verify({
     sealsVerified: sigResults.filter((r) => r.ok).length,
     sealsTotal: sigResults.length,
     failures: sigFailures,
+    pq: {
+      verified: sigResults.filter((r) => r.pq === 'verified').length,
+      unchecked: sigResults.filter((r) => r.pq === 'unchecked').length,
+      failed: sigResults.filter((r) => r.pq === 'failed').length,
+    },
   };
+
+  // SEAL-V3: a post quantum signature that was present but not checked (Node below 24.7) is a
+  // check that did not run, so the verdict is capped at INCONCLUSIVE, never PASS.
+  if (result.stages.signatures.pq.unchecked > 0) {
+    result.inconclusive.push({
+      stage: 'signatures',
+      reason: `PQ_SIGNATURE_UNCHECKED: ${result.stages.signatures.pq.unchecked} ML-DSA-65 signature(s) were present but NOT checked because this Node has no ML-DSA (needs Node 24.7 or newer). Only the P-256 signature was verified, so the verdict cannot be PASS.`,
+    });
+  }
 
   // POR-MERKLE-V1-MALLEABLE-02: dispatch the Merkle algorithm on the witness's
   // declared protocolVersion. v2 witnesses use the RFC-6962 domain-separated

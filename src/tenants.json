@@ -28,12 +28,12 @@
         {
           "label": "bank-service-tvvin-sandbox (own deployment and key, from 2026-09-27)",
           "bankServiceUrl": "https://bank-service-tvvin-sandbox-yrikeqyelq-nw.a.run.app",
-          "kidPattern": "^projects/bipcircle/locations/europe-west2/keyRings/bank-service-signers/cryptoKeys/tvvin-sandbox-signer/cryptoKeyVersions/\\d+$"
+          "kidPattern": "^projects/bipcircle/locations/europe-west2/keyRings/bank-service-signers/cryptoKeys/tvvin-sandbox-signer(-pq)?/cryptoKeyVersions/\\d+$"
         },
         {
           "label": "bank-service-tvvin (shared deployment, attestations before 2026-09-27)",
           "bankServiceUrl": "https://bank-service-tvvin-yrikeqyelq-nw.a.run.app",
-          "kidPattern": "^projects/bipcircle/locations/europe-west2/keyRings/bank-service-signers/cryptoKeys/tvvin-signer/cryptoKeyVersions/\\d+$"
+          "kidPattern": "^projects/bipcircle/locations/europe-west2/keyRings/bank-service-signers/cryptoKeys/tvvin-signer(-pq)?/cryptoKeyVersions/\\d+$"
         }
       ],
       "_bankServicesNote": "On 2026-09-27 tvvin-sandbox moved from the shared bank-service-tvvin (key tvvin-signer) to its own deployment bank-service-tvvin-sandbox (key tvvin-sandbox-signer); the platform mirror is api/src/products/bipcircle/config/bankServiceTrustRoots.json in the bipcircle repo. Each deployment's JWKS lists only its own key, so both stay pinned: a transaction is checked against the one deployment whose kidPattern matches the key its Memo 5 names. The patterns must not overlap. A kid pattern does not tell deployments apart on its own when two share a key; bipcircleTenantId, enforced against the witness, is what does.",

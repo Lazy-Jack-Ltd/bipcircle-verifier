@@ -1,0 +1,74 @@
+{
+  "_note": "Shared fixture: payment seals signed by the bank service OWN sealSigner.js (branch coord/bank-source, c6a8563) with a throwaway P-256 key. BIPCircle (sealedPaymentPayload + verifyBankServiceSeal) must rebuild the same bytes and verify both. Generated once; do not edit by hand. The public verifier should carry the same file.",
+  "tenantId": "tvvin-sandbox",
+  "endpoint": "/v1/payment",
+  "kid": "projects/bipcircle/locations/europe-west2/keyRings/bank-service-signers/cryptoKeys/tvvin-sandbox-signer/cryptoKeyVersions/1",
+  "publicKey": {
+    "kty": "EC",
+    "x": "M0yQ_XKcEE41Gvmaqh0q4EBsJ5QOJgvZBhwlyQLjgLk",
+    "y": "5XdW814GbQZ3uWjziYKSlKGrpEfdMMv_Q1JMkzpFeDE",
+    "crv": "P-256"
+  },
+  "withConnection": {
+    "request": {
+      "sourceConnectionId": "cell-gbp-01"
+    },
+    "answer": {
+      "paymentId": "pay-0001",
+      "status": "accepted",
+      "amount": "10.00",
+      "currency": "GBP",
+      "idempotencyKey": "idem-0001",
+      "sourceConnectionId": "cell-gbp-01"
+    },
+    "base": {
+      "type": "payment",
+      "provider": "clearbank",
+      "paymentId": "pay-0001",
+      "status": "accepted",
+      "amount": "10.00",
+      "currency": "GBP",
+      "idempotencyKey": "idem-0001"
+    },
+    "seal": {
+      "hmac": "I+Z1M5oxgFU8tTNwAVdjDeP8rypMIiuUsRV2MJTQlks=",
+      "version": "v2",
+      "secretVersion": 1,
+      "signedAt": "2026-12-06T23:11:02.993Z",
+      "eventId": "00000000-0000-4000-8000-0000000000c1",
+      "signature": "MEUCIASHv/0Q21hJC9vPkE/9YDeA/BQrY11tN+jA1SUlG3UWAiEAoLbyqdpEM64AqtVAAvKZf2Ly6FxARCJ53QxlBB4WekY=",
+      "publicKeyId": "projects/bipcircle/locations/europe-west2/keyRings/bank-service-signers/cryptoKeys/tvvin-sandbox-signer/cryptoKeyVersions/1",
+      "canonicalVersion": 2,
+      "canonicalInput": "eyJhbW91bnQiOiIxMC4wMCIsImNhbm9uaWNhbFZlcnNpb24iOjIsImN1cnJlbmN5IjoiR0JQIiwiZW5kcG9pbnQiOiIvdjEvcGF5bWVudCIsImV2ZW50SWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYzEiLCJpZGVtcG90ZW5jeUtleSI6ImlkZW0tMDAwMSIsInBheW1lbnRJZCI6InBheS0wMDAxIiwicHJvdmlkZXIiOiJjbGVhcmJhbmsiLCJzaWduZWRBdCI6IjIwMjYtMTItMDZUMjM6MTE6MDIuOTkzWiIsInNvdXJjZUNvbm5lY3Rpb25JZCI6ImNlbGwtZ2JwLTAxIiwic3RhdHVzIjoiYWNjZXB0ZWQiLCJ0ZW5hbnRJZCI6InR2dmluLXNhbmRib3giLCJ0eXBlIjoicGF5bWVudCJ9"
+    }
+  },
+  "withoutConnection": {
+    "request": {},
+    "answer": {
+      "paymentId": "pay-0001",
+      "status": "accepted",
+      "amount": "10.00",
+      "currency": "GBP",
+      "idempotencyKey": "idem-0001"
+    },
+    "base": {
+      "type": "payment",
+      "provider": "clearbank",
+      "paymentId": "pay-0001",
+      "status": "accepted",
+      "amount": "10.00",
+      "currency": "GBP",
+      "idempotencyKey": "idem-0001"
+    },
+    "seal": {
+      "hmac": "uhii40/QvqbJhXuR8asK3eizQfNuawPkgl71bAOFnvc=",
+      "version": "v2",
+      "secretVersion": 1,
+      "signedAt": "2026-12-06T23:11:02.995Z",
+      "eventId": "00000000-0000-4000-8000-0000000000c2",
+      "signature": "MEUCIGsDKey9k6autwZ2pOvxndUXwMGkK4dGNyF8BXD/GBMaAiEAzkDPylPtF2nqgto800qvYhLpflGhQF0/rb1sh9yHrdA=",
+      "publicKeyId": "projects/bipcircle/locations/europe-west2/keyRings/bank-service-signers/cryptoKeys/tvvin-sandbox-signer/cryptoKeyVersions/1",
+      "canonicalInput": "eyJhbW91bnQiOiIxMC4wMCIsImN1cnJlbmN5IjoiR0JQIiwiZW5kcG9pbnQiOiIvdjEvcGF5bWVudCIsImV2ZW50SWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYzIiLCJpZGVtcG90ZW5jeUtleSI6ImlkZW0tMDAwMSIsInBheW1lbnRJZCI6InBheS0wMDAxIiwicHJvdmlkZXIiOiJjbGVhcmJhbmsiLCJzaWduZWRBdCI6IjIwMjYtMTItMDZUMjM6MTE6MDIuOTk1WiIsInN0YXR1cyI6ImFjY2VwdGVkIiwidGVuYW50SWQiOiJ0dnZpbi1zYW5kYm94IiwidHlwZSI6InBheW1lbnQifQ=="
+    }
+  }
+}
