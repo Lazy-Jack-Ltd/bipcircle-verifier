@@ -7,6 +7,10 @@ All notable changes to `@lazyjackorg/bipcircle-verifier`.
 > never published, so no third party has ever run them. 0.7.0 is therefore the first
 > release to carry the 0.5.0 and 0.6.0 work, and the notes for all three are below.
 
+## [0.8.1] — 2026-12-07
+
+**First release through npm staged publishing.** Same verifier as 0.8.0 (which was tagged but never published). The release workflow now stages the publish through the npm trusted publisher (GitHub OIDC, no stored npm token, provenance automatic); a maintainer approves each version on npmjs.com with 2FA before it becomes public. The trusted publisher is allowed stage publish only.
+
 ## [0.8.0] — 2026-12-06 (not published)
 
 **Accepts the bank service v3 seal: ES256 plus a post quantum ML-DSA-65 signature, both required.**
