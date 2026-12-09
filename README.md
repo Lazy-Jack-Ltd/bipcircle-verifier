@@ -184,13 +184,15 @@ The key id a signed head names is the key version name (it ends `/cryptoKeyVersi
 
 ```bash
 bipcircle-verify-audit --export chain.json  --fetch-public-key https://storage.googleapis.com/<bucket>/audit-chain-signer/v1.pem --key-id <key version name>
-bipcircle-verify-audit --export chain.json  --public-key audit-chain-signer-v1.pem
-bipcircle-verify-audit --evidence pack.json --public-key audit-chain-signer-v1.pem
+bipcircle-verify-audit --export chain.json  --public-key audit-chain-signer-v1.pem --key-id <key version name>
+bipcircle-verify-audit --evidence pack.json --public-key audit-chain-signer-v1.pem --key-id <key version name>
 ```
 
-Options: `--jwks <file>` or `--fetch-jwks <https url>` (a key set whose `kid` is the key version name), `--accept-marker <position>` (a remediation marker you accept; never accepted silently), `--json`, `--help`.
+`--key-id` is required with a bare public key (`--public-key`, `--fetch-public-key`): the head must name exactly the key id you trust, and without it the command stops with a usage error. Options: `--jwks <file>` or `--fetch-jwks <https url>` (a key set whose `kid` is the key version name; with `--key-id` the key of that id is used, else the key whose `kid` the head names), `--accept-marker <position>` (a remediation marker you accept; never accepted silently), `--json`, `--help`.
 
-Exit `0` PASS. Exit `1` FAIL with the first break named: `WRONG_KEY`, `KEY_NOT_FOUND`, `HEAD_SIGNATURE_INVALID`, `OUT_OF_ORDER`, `POSITION_MISMATCH`, `TENANT_MISMATCH`, `REWRITTEN_ENTRY`, `BROKEN_LINK`, `HEAD_MISMATCH`, `EVIDENCE_CHANGED`, `MALFORMED`. Exit `2` the check could not run.
+Exit `0` PASS. Exit `1` FAIL with the first break named: `WRONG_KEY`, `KEY_NOT_FOUND`, `HEAD_SIGNATURE_INVALID`, `UNCOVERED_FIELD`, `UNKNOWN_SCHEMA_VERSION`, `OUT_OF_ORDER`, `POSITION_MISMATCH`, `TENANT_MISMATCH`, `REWRITTEN_ENTRY`, `BROKEN_LINK`, `HEAD_MISMATCH`, `EVIDENCE_CHANGED`, `MALFORMED`. Exit `2` the check could not run.
+
+**Nothing uncovered.** Everything the file shows is under a row hash or the signature, or the file is refused (`UNCOVERED_FIELD`): a visible entry carries only the fields its version's hash covers (the table below; a v0 or v1 entry may also name `schemaVersion` as `null` or 1), a hidden row is exactly `position`, `hidden`, `entryHash`, `previousHash`, and the file and its signed head carry nothing beside their parts. Any `schemaVersion` other than absent, `null`, 1, 2 or 3 is refused (`UNKNOWN_SCHEMA_VERSION`).
 
 **What is checked.** The head is signed by the audit chain signer and checked with your key. Every visible row's hash is recomputed by the rules of its own version and every row links to the one before. A row you may not see is its position and two hashes only. The head signs the first and last position, the counts, the anchor and head hashes, and a digest over every row.
 

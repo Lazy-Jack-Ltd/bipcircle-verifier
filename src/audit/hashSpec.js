@@ -11,6 +11,7 @@
  *   v3 (schemaVersion 3)                                     v1 then schemaVersion, the three actor ids, before and after (keys sorted at every
  *                                                            depth), userEmail, userRole, ipAddress, walletDID (?? null)
  * JSON drops a field whose value is undefined, so a field absent from the entry is absent from the content.
+ * An entry may carry only the fields its version hashes (ENTRY_FIELDS); any other schemaVersion is not published and is refused.
  */
 import crypto from 'node:crypto';
 
@@ -35,6 +36,31 @@ export function canonicalJsonText(value) {
   if (value === null || value === undefined || typeof value !== 'object') return JSON.stringify(value);
   if (Array.isArray(value)) return `[${value.map(canonicalJsonText).join(',')}]`;
   return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonicalJsonText(value[k])}`).join(',')}}`;
+}
+
+const V1_FIELDS = ['timestamp', 'nonce', 'userId', 'action', 'resourceType', 'resourceId', 'outcome', 'correlationId', 'hashAlgorithm', 'tenantId', 'sequence'];
+const V2_FIELDS = [...V1_FIELDS, 'schemaVersion', 'originatingUserId', 'approvalRequestId', 'sagaId'];
+
+/**
+ * The fields each chain version's hash covers, and so the only fields an exported entry of that version may carry (AUDITEXPORT3,
+ * REQ-AUDEXP-016, D-870). A v0 or v1 entry may name schemaVersion only as null or 1, the values that select the v1 shape. A field outside its
+ * version's list is not in the hash: a file carrying it could show anything there and still verify, so the verifier refuses it.
+ */
+export const ENTRY_FIELDS = Object.freeze({
+  v1: Object.freeze([...V1_FIELDS, 'schemaVersion']),
+  v2: Object.freeze(V2_FIELDS),
+  v3: Object.freeze([...V2_FIELDS, 'before', 'after', 'userEmail', 'userRole', 'ipAddress', 'walletDID']),
+});
+
+/**
+ * The version whose field list an entry is held to: v1 (absent, null or 1, as the writer reads them; every pre cutover v0 entry too), v2 or
+ * v3; null for any other schemaVersion, a text "3" included.
+ */
+export function fieldVersionOf(e) {
+  if (e.schemaVersion === undefined || e.schemaVersion === null || e.schemaVersion === 1) return 'v1';
+  if (e.schemaVersion === ACTOR_BOUND) return 'v2';
+  if (e.schemaVersion === PAYLOAD_BOUND) return 'v3';
+  return null;
 }
 
 function v1Fields(e) {

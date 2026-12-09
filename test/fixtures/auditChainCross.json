@@ -16,6 +16,16 @@
       "previousHash": "0",
       "userAgent": "not hashed",
       "createdAt": "2026-03-30T00:00:00.000Z",
+      "before": {
+        "decision": "pending"
+      },
+      "after": {
+        "decision": "unhashed-before-v3"
+      },
+      "userEmail": "staff-1@example.test",
+      "userRole": "administrator",
+      "ipAddress": "10.0.0.1",
+      "walletDID": "did:example:staff-1",
       "entryHash": "95fc97831b76fa87fdbf4a12ed09bcbba3348a398a4fa0c320a4f44656bf2144"
     },
     {
@@ -32,6 +42,16 @@
       "previousHash": "95fc97831b76fa87fdbf4a12ed09bcbba3348a398a4fa0c320a4f44656bf2144",
       "userAgent": "not hashed",
       "createdAt": "2026-03-30T00:00:00.000Z",
+      "before": {
+        "decision": "pending"
+      },
+      "after": {
+        "decision": "unhashed-before-v3"
+      },
+      "userEmail": "staff-1@example.test",
+      "userRole": "administrator",
+      "ipAddress": "10.0.0.1",
+      "walletDID": "did:example:staff-1",
       "entryHash": "99d1d604d9f15fc5980bd1f3293b020a29fcdad4da1d35cca3907acd55243c53"
     },
     {
@@ -48,6 +68,16 @@
       "previousHash": "99d1d604d9f15fc5980bd1f3293b020a29fcdad4da1d35cca3907acd55243c53",
       "userAgent": "not hashed",
       "createdAt": "2026-03-30T00:00:00.000Z",
+      "before": {
+        "decision": "pending"
+      },
+      "after": {
+        "decision": "unhashed-before-v3"
+      },
+      "userEmail": "staff-1@example.test",
+      "userRole": "administrator",
+      "ipAddress": "10.0.0.1",
+      "walletDID": "did:example:staff-1",
       "tenantId": "tenant-exp",
       "hashAlgorithm": "SHA-256",
       "entryHash": "1b34233ac21ac5993cb4141ea137b8ce945ea294f40b4ed010b67e21dd48a64d"
@@ -66,6 +96,16 @@
       "previousHash": "1b34233ac21ac5993cb4141ea137b8ce945ea294f40b4ed010b67e21dd48a64d",
       "userAgent": "not hashed",
       "createdAt": "2026-03-30T00:00:00.000Z",
+      "before": {
+        "decision": "pending"
+      },
+      "after": {
+        "decision": "unhashed-before-v3"
+      },
+      "userEmail": "staff-1@example.test",
+      "userRole": "administrator",
+      "ipAddress": "10.0.0.1",
+      "walletDID": "did:example:staff-1",
       "tenantId": "tenant-exp",
       "hashAlgorithm": "SHA-256",
       "schemaVersion": 2,
@@ -87,9 +127,6 @@
       "previousHash": "a1271546ee58b2b9966267217f04abe27f1208573ae54d6162f1e9d1de4ced38",
       "userAgent": "not hashed",
       "createdAt": "2026-03-30T00:00:00.000Z",
-      "tenantId": "tenant-exp",
-      "hashAlgorithm": "SHA-3-256",
-      "schemaVersion": 3,
       "before": null,
       "after": {
         "9": "nine",
@@ -110,6 +147,9 @@
       "userRole": "administrator",
       "ipAddress": "10.0.0.1",
       "walletDID": null,
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-3-256",
+      "schemaVersion": 3,
       "entryHash": "44bfb455f66c4cccd8e56d4de2c82ffa36222647db7cca91c7ed761753dd2870"
     },
     {
@@ -126,9 +166,6 @@
       "previousHash": "44bfb455f66c4cccd8e56d4de2c82ffa36222647db7cca91c7ed761753dd2870",
       "userAgent": "not hashed",
       "createdAt": "2026-03-30T00:00:00.000Z",
-      "tenantId": "tenant-exp",
-      "hashAlgorithm": "SHA-256",
-      "schemaVersion": 3,
       "before": null,
       "after": {
         "9": "nine",
@@ -149,6 +186,9 @@
       "userRole": "administrator",
       "ipAddress": "10.0.0.1",
       "walletDID": null,
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "schemaVersion": 3,
       "entryHash": "19f0f752a955bded970ff085438de4b5756c35391dcae4846ebfe30029082f99"
     },
     {
@@ -165,9 +205,6 @@
       "previousHash": "19f0f752a955bded970ff085438de4b5756c35391dcae4846ebfe30029082f99",
       "userAgent": "not hashed",
       "createdAt": "2026-03-30T00:00:00.000Z",
-      "tenantId": "tenant-exp",
-      "hashAlgorithm": "SHA-256",
-      "schemaVersion": 3,
       "before": null,
       "after": {
         "9": "nine",
@@ -188,6 +225,9 @@
       "userRole": "administrator",
       "ipAddress": "10.0.0.1",
       "walletDID": null,
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "schemaVersion": 3,
       "entryHash": "c2dda438336ee3616e1508c8d93550781afe22e45857f6295fa703dcd5786df8"
     },
     {
@@ -204,9 +244,6 @@
       "previousHash": "c2dda438336ee3616e1508c8d93550781afe22e45857f6295fa703dcd5786df8",
       "userAgent": "not hashed",
       "createdAt": "2026-03-30T00:00:00.000Z",
-      "tenantId": "tenant-exp",
-      "hashAlgorithm": "SHA-256",
-      "schemaVersion": 3,
       "before": null,
       "after": {
         "decision": "file_sar"
@@ -215,6 +252,9 @@
       "userRole": "administrator",
       "ipAddress": "10.0.0.1",
       "walletDID": null,
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "schemaVersion": 3,
       "entryHash": "d5c31dfeef759178a85c7c892b6dfd2ba8754622698df2e377ae9597fa50cfff"
     },
     {
@@ -231,9 +271,6 @@
       "previousHash": "d5c31dfeef759178a85c7c892b6dfd2ba8754622698df2e377ae9597fa50cfff",
       "userAgent": "not hashed",
       "createdAt": "2026-03-30T00:00:00.000Z",
-      "tenantId": "tenant-exp",
-      "hashAlgorithm": "SHA-256",
-      "schemaVersion": 3,
       "before": null,
       "after": {
         "9": "nine",
@@ -254,6 +291,9 @@
       "userRole": "administrator",
       "ipAddress": "10.0.0.1",
       "walletDID": null,
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "schemaVersion": 3,
       "entryHash": "c22ddb0d81e2a012cfce90e90d2379a949270f06c044c6772601c21a07f52afa"
     },
     {
@@ -270,9 +310,6 @@
       "previousHash": "c22ddb0d81e2a012cfce90e90d2379a949270f06c044c6772601c21a07f52afa",
       "userAgent": "not hashed",
       "createdAt": "2026-03-30T00:00:00.000Z",
-      "tenantId": "tenant-exp",
-      "hashAlgorithm": "SHA-256",
-      "schemaVersion": 3,
       "before": null,
       "after": {
         "9": "nine",
@@ -293,6 +330,9 @@
       "userRole": "administrator",
       "ipAddress": "10.0.0.1",
       "walletDID": null,
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "schemaVersion": 3,
       "entryHash": "3010e2e581043152ce753f7b590c15eb5cb8658d9ec67d88c405319078a58a67"
     },
     {
@@ -309,9 +349,6 @@
       "previousHash": "3010e2e581043152ce753f7b590c15eb5cb8658d9ec67d88c405319078a58a67",
       "userAgent": "not hashed",
       "createdAt": "2026-03-30T00:00:00.000Z",
-      "tenantId": "tenant-exp",
-      "hashAlgorithm": "SHA-256",
-      "schemaVersion": 3,
       "before": null,
       "after": {
         "9": "nine",
@@ -332,6 +369,9 @@
       "userRole": "administrator",
       "ipAddress": "10.0.0.1",
       "walletDID": null,
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "schemaVersion": 3,
       "entryHash": "7a0aec96d6ecd833a2d20e602378044aaa6662db36bc960fe9b9f5d7a59e04f8"
     },
     {
@@ -348,9 +388,6 @@
       "previousHash": "7a0aec96d6ecd833a2d20e602378044aaa6662db36bc960fe9b9f5d7a59e04f8",
       "userAgent": "not hashed",
       "createdAt": "2026-03-30T00:00:00.000Z",
-      "tenantId": "tenant-exp",
-      "hashAlgorithm": "SHA-256",
-      "schemaVersion": 3,
       "before": null,
       "after": {
         "decision": "file_sar"
@@ -359,6 +396,9 @@
       "userRole": "administrator",
       "ipAddress": "10.0.0.1",
       "walletDID": null,
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "schemaVersion": 3,
       "entryHash": "0a12f01302775331b2d5979b6e15f640ac615c250c0ae3e6b64fc1c2e2472107"
     },
     {
@@ -375,9 +415,6 @@
       "previousHash": "0a12f01302775331b2d5979b6e15f640ac615c250c0ae3e6b64fc1c2e2472107",
       "userAgent": "not hashed",
       "createdAt": "2026-03-30T00:00:00.000Z",
-      "tenantId": "tenant-exp",
-      "hashAlgorithm": "SHA-256",
-      "schemaVersion": 3,
       "before": null,
       "after": {
         "9": "nine",
@@ -398,6 +435,9 @@
       "userRole": "administrator",
       "ipAddress": "10.0.0.1",
       "walletDID": null,
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "schemaVersion": 3,
       "entryHash": "530854617e0ac7261e4484fdeda553a5c57ef6f9951950940290c977b387eb62"
     }
   ],
@@ -794,11 +834,11 @@
         "publicKeyJwk": {
           "crv": "P-256",
           "kty": "EC",
-          "x": "0vGzN8B2ExFJkIygRedYtsASRjvYxJXFf1-L3pE1mCo",
-          "y": "4RLoXR-Ubo1Ne2cugRM9ghsQpF1_YVsZNBT_1aMphfQ"
+          "x": "-ogPQjKdDXjB2h96N1E3Qj7B6A9N6v1jOttJA_ebeuU",
+          "y": "4OGQHChfxnxW-SIPQdOnzzj7HLRV-xKsF_rd5hJ44_E"
         }
       },
-      "signature": "MEUCIHWv/huGGqcGFlqUtcL8bhRbjzINEtXiVg3gVKbtw2PvAiEAlJLkH0sw8zWvc0tfVFEMA5fKI4Afq9Chk548+OBwtA0="
+      "signature": "MEUCIHEWrZLF3NPy1yzVTJ2HK68xOQ88D+YzqLmlnXzAHg06AiEAnJ5uH9LQpodnZtPNd5GIszSYaZ4RU72VLhaaPzgg2Tg="
     }
   },
   "evidencePack": {
@@ -831,12 +871,12 @@
         "publicKeyJwk": {
           "crv": "P-256",
           "kty": "EC",
-          "x": "0vGzN8B2ExFJkIygRedYtsASRjvYxJXFf1-L3pE1mCo",
-          "y": "4RLoXR-Ubo1Ne2cugRM9ghsQpF1_YVsZNBT_1aMphfQ"
+          "x": "-ogPQjKdDXjB2h96N1E3Qj7B6A9N6v1jOttJA_ebeuU",
+          "y": "4OGQHChfxnxW-SIPQdOnzzj7HLRV-xKsF_rd5hJ44_E"
         }
       },
-      "signature": "MEUCIQCi3Mm/CQh4eSujSdMCtwoPzs2G8AMQDXXJswp0pGCiLwIgQhvsHbEDb+2TIpLmBGpMIKEdjIcagZroz+3VV9cYWGY="
+      "signature": "MEQCIC8tASpeVR4WEmTpWKmwu+Ppnuozr5nP8X5Ngne2WrxAAiBXD8gCgCj05SikZDGH6cQdPboF/PvqEDh5wqJ5j5vwdA=="
     }
   },
-  "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE0vGzN8B2ExFJkIygRedYtsASRjvY\nxJXFf1+L3pE1mCrhEuhdH5RujU17Zy6BEz2CGxCkXX9hWxk0FP/VoymF9A==\n-----END PUBLIC KEY-----\n"
+  "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+ogPQjKdDXjB2h96N1E3Qj7B6A9N\n6v1jOttJA/ebeuXg4ZAcKF/GfFb5Ig9B06fPOPsctFX7EqwX+t3mEnjj8Q==\n-----END PUBLIC KEY-----\n"
 }

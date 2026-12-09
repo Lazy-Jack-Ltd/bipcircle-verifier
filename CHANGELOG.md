@@ -16,6 +16,10 @@ All notable changes to `@lazyjackorg/bipcircle-verifier`.
 - The signed head carries a digest over every row, so rows standing before a hidden row cannot be rewritten and hashed again.
 - A remediation marker that bridges a break is never accepted unless named with `--accept-marker`.
 - New shared fixture `test/fixtures/auditChainCross.json`, made by BIPCircle's own writer and export builder.
+- Nothing uncovered passes (AUDITEXPORT3, REQ-AUDEXP-016): a visible entry may carry only the fields its chain version hashes, so a rewritten `before`, `after`, `userEmail`, `userRole`, `ipAddress` or `walletDID` on a v0, v1 or v2 row is refused instead of passing; a hidden row is exactly `position`, `hidden`, `entryHash`, `previousHash` (an action name on it is refused); the file and its signed head carry nothing beside their parts. New codes `UNCOVERED_FIELD` and `UNKNOWN_SCHEMA_VERSION` (any `schemaVersion` but absent, `null`, 1, 2 or 3 fails closed). A row with no boolean `hidden` is `MALFORMED`.
+- Which rows are hidden is bound, not only how many (REQ-AUDEXP-017): tests prove that moving the hidden mark to another row with the count kept, or sliding a hidden position, fails on the row digest.
+- The key id is always pinned (REQ-AUDEXP-019): `--public-key` and `--fetch-public-key` now require `--key-id` (a usage error, exit 2, names the flag); with a key set, `--key-id` picks the key and the head must name it; a trusted key with no id matches no head. **Breaking for callers who passed a bare key without `--key-id`.**
+- The shared fixture's v0, v1 and v2 rows now store the payload and identity those versions do not hash, as real rows do.
 
 ## [0.8.1] — 2026-12-07
 

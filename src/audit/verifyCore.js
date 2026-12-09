@@ -1,18 +1,20 @@
 /**
  * The checks of an audit chain export and of a signed evidence pack, with a key the stranger trusts (AUDITEXPORT, REQ-AUDEXP-006 to
- * REQ-AUDEXP-009, REQ-AUDEXP-015, D-870). Pure: no file, no network. Standalone: imports node:crypto and hashSpec.js only.
+ * REQ-AUDEXP-009, REQ-AUDEXP-015 to REQ-AUDEXP-019, D-870). Pure: no file, no network. Standalone: imports node:crypto and hashSpec.js only.
  *
  * Order, so the answer names the FIRST break a reader should be told:
- *   1. the file's shape                                    MALFORMED
- *   2. the key: the one trusted is the one the head names   WRONG_KEY
+ *   1. the file's shape                                    MALFORMED; UNCOVERED_FIELD (a key no hash or signature covers)
+ *   2. the key: the one trusted is the one the head names   WRONG_KEY (the key id is always pinned: REQ-AUDEXP-019)
  *   3. the head's signature under that key                  HEAD_SIGNATURE_INVALID (a forged or changed head)
- *   4. every row in chain order                             OUT_OF_ORDER, POSITION_MISMATCH, TENANT_MISMATCH, REWRITTEN_ENTRY, BROKEN_LINK
+ *   4. every row in chain order                             UNCOVERED_FIELD (a hidden row is exactly position, hidden and two hashes; a
+ *                                                           visible entry carries only the fields its version hashes), UNKNOWN_SCHEMA_VERSION,
+ *                                                           OUT_OF_ORDER, POSITION_MISMATCH, TENANT_MISMATCH, REWRITTEN_ENTRY, BROKEN_LINK
  *   5. the head against the rows                            HEAD_MISMATCH (a row removed from either end, a count changed, or any row's
- *                                                           hashes changed: the head signs a digest over every row)
+ *                                                           position, visibility or hashes changed: the head signs a digest over every row)
  * An evidence pack has 1 to 3, then its body digest        EVIDENCE_CHANGED
  */
 import crypto from 'node:crypto';
-import { entryHashes, digestHex, canonicalize, canonicalJsonText, rowsBindingText } from './hashSpec.js';
+import { entryHashes, digestHex, canonicalize, canonicalJsonText, rowsBindingText, ENTRY_FIELDS, fieldVersionOf } from './hashSpec.js';
 
 export const CHAIN_FORMAT = Object.freeze({ format: 'bipcircle-audit-chain-export', formatVersion: 1, headKind: 'audit_chain_head' });
 export const EVIDENCE_FORMAT = Object.freeze({ format: 'bipcircle-evidence-pack', formatVersion: 1, headKind: 'evidence_pack_head', excluded: ['packageSignature', 'signedHead'] });
@@ -28,6 +30,16 @@ export const SIGN_ALGORITHMS = Object.freeze({
   RSA_SIGN_PSS_4096_SHA256: { digest: 'sha256', options: PSS },
 });
 const KEY_MEMBERS = { EC: ['kty', 'crv', 'x', 'y'], RSA: ['kty', 'n', 'e'] };
+/**
+ * The only keys a chain export may carry at each level (REQ-AUDEXP-016, D-870). Everything a reader is shown must be under the signature or a
+ * row hash: a hidden row is exactly these four, a visible row adds its entry, the file and the signed head carry nothing beside their parts.
+ */
+export const EXPORT_KEYS = Object.freeze({
+  file: Object.freeze(['format', 'formatVersion', 'tenantId', 'rows', 'signedHead']),
+  signedHead: Object.freeze(['payload', 'signature']),
+  hiddenRow: Object.freeze(['position', 'hidden', 'entryHash', 'previousHash']),
+  visibleRow: Object.freeze(['position', 'hidden', 'entryHash', 'previousHash', 'entry']),
+});
 
 export class Break extends Error {
   constructor(code, message, position = null) {
@@ -38,9 +50,19 @@ export class Break extends Error {
 }
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-/** The head's key is the trusted key: same members, and the same id when the stranger was told an id. */
+/** Refuses any key outside `allowed`: a key no hash or signature covers could say anything and the file would still verify. */
+function refuseUncovered(object, allowed, where, position = null) {
+  const extra = Object.keys(object).filter((k) => !allowed.includes(k));
+  if (extra.length > 0) throw new Break('UNCOVERED_FIELD', `${where} carries ${extra.join(', ')}, which no hash or signature covers`, position);
+}
+
+/**
+ * The head's key is the trusted key: the same id, always (REQ-AUDEXP-019: a trusted key with no id is refused, never matched to any head),
+ * and the same public members.
+ */
 function checkKey(head, trusted) {
-  if (trusted.keyId && trusted.keyId !== head.keyId) throw new Break('WRONG_KEY', `the head names key ${head.keyId}; the key you trust is ${trusted.keyId}`);
+  const pinned = typeof trusted.keyId === 'string' && trusted.keyId.length > 0;
+  if (!pinned || trusted.keyId !== head.keyId) throw new Break('WRONG_KEY', `the head names key ${head.keyId}; the key you trust is ${pinned ? trusted.keyId : 'given with no key id'}`);
   const jwk = trusted.key.export({ format: 'jwk' });
   const members = KEY_MEMBERS[jwk.kty] ?? [];
   const same = members.length > 0 && isObject(head.publicKeyJwk) && members.every((m) => head.publicKeyJwk[m] === jwk[m]);
@@ -50,6 +72,7 @@ function checkKey(head, trusted) {
 /** The signature over the head's canonical bytes, under the trusted key. */
 export function checkSignedHead(signedHead, trusted, kind) {
   if (!isObject(signedHead) || !isObject(signedHead.payload) || typeof signedHead.signature !== 'string') throw new Break('MALFORMED', 'the file has no signed head');
+  refuseUncovered(signedHead, EXPORT_KEYS.signedHead, 'the signed head');
   const head = signedHead.payload;
   if (head.kind !== kind) throw new Break('MALFORMED', `the head is a ${head.kind}, not a ${kind}`);
   checkKey(head, trusted);
@@ -70,6 +93,9 @@ export function checkSignedHead(signedHead, trusted, kind) {
 function checkVisible(row, head, seen) {
   const entry = row.entry;
   if (!isObject(entry)) throw new Break('MALFORMED', `the row at position ${row.position} has no entry`, row.position);
+  const version = fieldVersionOf(entry);
+  if (version === null) throw new Break('UNKNOWN_SCHEMA_VERSION', `the row at position ${row.position} names schemaVersion ${JSON.stringify(entry.schemaVersion)}, which is not published`, row.position);
+  refuseUncovered(entry, ENTRY_FIELDS[version], `the ${version} entry at position ${row.position}`, row.position);
   if (entry.sequence !== row.position) throw new Break('POSITION_MISMATCH', `the row at position ${row.position} holds an entry of position ${entry.sequence}`, row.position);
   if (entry.tenantId != null && entry.tenantId !== head.tenantId) throw new Break('TENANT_MISMATCH', `the row at position ${row.position} is an entry of tenant ${entry.tenantId}`, row.position);
   let hashes;
@@ -80,11 +106,16 @@ function checkVisible(row, head, seen) {
   return entry.action === EPOCH_MARKER_ACTION && row.previousHash === GENESIS;
 }
 
-/** Every row has a position and two hashes, and the positions never fall: a reorder is named as one before any link it breaks. */
+/**
+ * Every row has a position, a visibility and two hashes and nothing else its kind does not allow, and the positions never fall: a reorder
+ * is named as one before any link it breaks.
+ */
 function checkOrder(rows) {
   let before = null;
   for (const row of rows) {
     if (!isObject(row) || !Number.isSafeInteger(row.position) || typeof row.entryHash !== 'string' || typeof row.previousHash !== 'string') throw new Break('MALFORMED', 'a row has no position or hashes');
+    if (typeof row.hidden !== 'boolean') throw new Break('MALFORMED', `the row at position ${row.position} does not say whether it is hidden`, row.position);
+    refuseUncovered(row, row.hidden ? EXPORT_KEYS.hiddenRow : EXPORT_KEYS.visibleRow, `the ${row.hidden ? 'hidden' : 'visible'} row at position ${row.position}`, row.position);
     if (before && row.position < before.position) throw new Break('OUT_OF_ORDER', `the row at position ${row.position} comes after position ${before.position}: rows were reordered`, row.position);
     before = row;
   }
@@ -132,6 +163,7 @@ function checkHeadBinding(doc, head) {
 export function verifyChainExport(doc, trusted, acceptedMarkers = new Set()) {
   if (!isObject(doc) || doc.format !== CHAIN_FORMAT.format || doc.formatVersion !== CHAIN_FORMAT.formatVersion) throw new Break('MALFORMED', 'not a BIPCircle audit chain export of a version this verifier knows');
   if (!Array.isArray(doc.rows) || doc.rows.length === 0) throw new Break('MALFORMED', 'the export has no rows');
+  refuseUncovered(doc, EXPORT_KEYS.file, 'the export');
   const head = checkSignedHead(doc.signedHead, trusted, CHAIN_FORMAT.headKind);
   const markers = walkRows(doc.rows, head, acceptedMarkers);
   checkHeadBinding(doc, head);

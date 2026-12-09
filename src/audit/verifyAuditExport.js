@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Offline verifier of a BIPCircle audit chain export and of a signed evidence pack (AUDITEXPORT, REQ-AUDEXP-006 to REQ-AUDEXP-009, D-870).
+ * Offline verifier of a BIPCircle audit chain export and of a signed evidence pack (AUDITEXPORT, REQ-AUDEXP-006 to REQ-AUDEXP-009,
+ * REQ-AUDEXP-019, D-870). The key id is pinned on every key source: given with --key-id, or the kid of the key set entry.
  * The command is bipcircle-verify-audit (bin/bipcircle-verify-audit.js); USAGE below is its help.
  *
  * Standalone: Node 20 or later and the three files of this folder, nothing else. No network unless you ask it to fetch the published key
@@ -14,11 +15,14 @@ import { Break, verifyChainExport, verifyEvidencePack } from './verifyCore.js';
 export const USAGE = `bipcircle-verify-audit: check a BIPCircle audit chain export or signed evidence pack offline
 
 USAGE:
-  bipcircle-verify-audit --export chain.json   --public-key audit-chain-signer-v1.pem [--key-id <key version name>]
+  bipcircle-verify-audit --export chain.json   --public-key audit-chain-signer-v1.pem --key-id <key version name>
   bipcircle-verify-audit --export chain.json   --fetch-public-key https://storage.googleapis.com/<bucket>/audit-chain-signer/v1.pem --key-id <key version name>
-  bipcircle-verify-audit --evidence pack.json  --jwks key-set.json   (a key set whose kid is the key version name)
+  bipcircle-verify-audit --evidence pack.json  --jwks key-set.json [--key-id <key version name>]   (a key set whose kid is the key version name)
 
 OPTIONS:
+  --key-id <key version name>  the id of the key you trust; the head must name exactly this id. Required with a bare public key
+                               (--public-key, --fetch-public-key). With a key set, the key of this id is used; without it, the
+                               key whose kid the head names
   --fetch-jwks <https url>     fetch a key set instead of reading a file
   --accept-marker <position>   a remediation marker you accept (repeatable; never accepted silently)
   --json                       one JSON line out
@@ -48,6 +52,9 @@ export function parseArgs(argv) {
   if (Boolean(args.export) === Boolean(args.evidence)) throw new UsageError('give exactly one of --export or --evidence');
   const keySources = ['public-key', 'jwks', 'fetch-jwks', 'fetch-public-key'].filter((k) => args[k]);
   if (keySources.length !== 1) throw new UsageError('give exactly one key: --public-key, --fetch-public-key, --jwks or --fetch-jwks');
+  // REQ-AUDEXP-019 (D-870): a bare public key carries no id, so the id it is trusted under must be given; the head is then held to it.
+  const bareKey = Boolean(args['public-key'] || args['fetch-public-key']);
+  if (bareKey && !args['key-id']) throw new UsageError('a bare public key needs --key-id <key version name>: the head must name the key you trust');
   return args;
 }
 
@@ -70,14 +77,15 @@ async function fetchText(url, fetchImpl) {
 /** The key the stranger trusts, from the source they named. The head is read only for the id of the key to look up. */
 export async function trustedKeyOf(args, headKeyId, fetchImpl = globalThis.fetch) {
   if (args['public-key']) {
-    return { key: crypto.createPublicKey(readFileSync(args['public-key'], 'utf8')), keyId: args['key-id'] ?? null, label: `the key in ${args['public-key']}` };
+    return { key: crypto.createPublicKey(readFileSync(args['public-key'], 'utf8')), keyId: args['key-id'], label: `the key in ${args['public-key']}` };
   }
   if (args['fetch-public-key']) {
     const url = args['fetch-public-key'];
-    return { key: crypto.createPublicKey(await fetchText(url, fetchImpl)), keyId: args['key-id'] ?? null, label: `the key at ${url}` };
+    return { key: crypto.createPublicKey(await fetchText(url, fetchImpl)), keyId: args['key-id'], label: `the key at ${url}` };
   }
-  if (args.jwks) return keyFromSet(JSON.parse(readFileSync(args.jwks, 'utf8')), headKeyId, args.jwks);
-  return keyFromSet(JSON.parse(await fetchText(args['fetch-jwks'], fetchImpl)), headKeyId, args['fetch-jwks']);
+  const kid = args['key-id'] ?? headKeyId; // a key set names its own ids; a pinned --key-id is looked up instead of the head's
+  if (args.jwks) return keyFromSet(JSON.parse(readFileSync(args.jwks, 'utf8')), kid, args.jwks);
+  return keyFromSet(JSON.parse(await fetchText(args['fetch-jwks'], fetchImpl)), kid, args['fetch-jwks']);
 }
 
 const headKeyIdOf = (doc) => (doc?.success === true ? doc.data : doc)?.signedHead?.payload?.keyId ?? null;

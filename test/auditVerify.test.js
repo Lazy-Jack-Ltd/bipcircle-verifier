@@ -35,7 +35,7 @@ const publishedPem = file(FIXTURE.publicKeyPem);
 const other = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const otherPem = file(other.publicKey.export({ type: 'spki', format: 'pem' }));
 const jwks = (kid, pem) => file({ keys: [{ ...crypto.createPublicKey(pem).export({ format: 'jwk' }), kid }] });
-const verify = async (doc, keyArgs = ['--public-key', publishedPem], flag = '--export') => (await run([flag, file(doc), ...keyArgs])).result;
+const verify = async (doc, keyArgs = ['--public-key', publishedPem, '--key-id', KEY_ID], flag = '--export') => (await run([flag, file(doc), ...keyArgs])).result;
 const signWithOther = (payload) => crypto.sign('sha256', Buffer.from(JSON.stringify(canonicalize(payload))), { key: other.privateKey, dsaEncoding: 'der' }).toString('base64');
 
 /** Hashes the visible row at `index` again over its (possibly new) previous hash, linking from the row before. */
@@ -116,7 +116,7 @@ test('REQ-AUDEXP-007 D-870 a forged head fails: a changed head, and a head the f
 
 test('REQ-AUDEXP-007 D-870 a wrong key fails as the wrong key; a key set without the key fails as key not found', async () => {
   const doc = FIXTURE.export;
-  assert.equal((await verify(doc, ['--public-key', otherPem])).code, 'WRONG_KEY');
+  assert.equal((await verify(doc, ['--public-key', otherPem, '--key-id', KEY_ID])).code, 'WRONG_KEY');
   assert.equal((await verify(doc, ['--public-key', publishedPem, '--key-id', 'another-version'])).code, 'WRONG_KEY');
   assert.equal((await verify(doc, ['--jwks', jwks(KEY_ID, readFileSync(otherPem, 'utf8'))])).code, 'WRONG_KEY');
   assert.equal((await verify(doc, ['--jwks', jwks('some-other-key', FIXTURE.publicKeyPem)])).code, 'KEY_NOT_FOUND');
@@ -133,9 +133,9 @@ test('REQ-AUDEXP-007 D-870 a remediation marker that bridges a break is never ac
     rowsDigest: digestHex('SHA-256', rowsBindingText(rows)), signAlgorithm: 'EC_SIGN_P256_SHA256', keyId: 'k', publicKeyJwk: other.publicKey.export({ format: 'jwk' }),
   };
   const doc = { format: payload.format, formatVersion: 1, tenantId: 't', rows, signedHead: { payload, signature: signWithOther(payload) } };
-  const refused = await verify(doc, ['--public-key', otherPem]);
+  const refused = await verify(doc, ['--public-key', otherPem, '--key-id', 'k']);
   assert.equal(refused.code, 'BROKEN_LINK', JSON.stringify(refused));
-  const accepted = await verify(doc, ['--public-key', otherPem, '--accept-marker', '2']);
+  const accepted = await verify(doc, ['--public-key', otherPem, '--key-id', 'k', '--accept-marker', '2']);
   assert.equal(accepted.verdict, 'PASS', JSON.stringify(accepted));
   assert.deepEqual(accepted.markersAccepted, [2]);
 });
@@ -157,19 +157,19 @@ test('REQ-AUDEXP-007 D-870 the published key is fetched over https only, and onl
   const ok = await run(['--export', path, '--fetch-public-key', url, '--key-id', KEY_ID], { fetchImpl });
   assert.equal(ok.result.verdict, 'PASS', JSON.stringify(ok.result));
   assert.deepEqual(asked, [url]);
-  assert.equal((await run(['--export', path, '--fetch-public-key', 'http://storage.googleapis.com/x.pem'], { fetchImpl })).exit, 2);
-  await run(['--export', path, '--public-key', publishedPem], { fetchImpl });
+  assert.equal((await run(['--export', path, '--fetch-public-key', 'http://storage.googleapis.com/x.pem', '--key-id', KEY_ID], { fetchImpl })).exit, 2);
+  await run(['--export', path, '--public-key', publishedPem, '--key-id', KEY_ID], { fetchImpl });
   assert.equal(asked.length, 1, 'an http address and a local key fetch nothing');
 });
 
 test('REQ-AUDEXP-007 D-870 the command runs as its own process with nothing but Node, with help, and exit 2 when it cannot run', () => {
   const node = (args) => spawnSync(process.execPath, [BIN, ...args], { encoding: 'utf8', env: { PATH: '' } });
-  const ok = node(['--export', file(FIXTURE.export), '--public-key', publishedPem, '--json']);
+  const ok = node(['--export', file(FIXTURE.export), '--public-key', publishedPem, '--key-id', KEY_ID, '--json']);
   assert.equal(ok.status, 0, ok.stderr + ok.stdout);
   assert.equal(JSON.parse(ok.stdout).verdict, 'PASS');
   const help = node(['--help']);
   assert.equal(help.status, 0);
   assert.match(help.stdout, /bipcircle-verify-audit --export/);
   assert.equal(node(['--export', file(FIXTURE.export)]).status, 2, 'no key: it cannot run');
-  assert.equal(node(['--export', join(scratch, 'absent.json'), '--public-key', publishedPem]).status, 2);
+  assert.equal(node(['--export', join(scratch, 'absent.json'), '--public-key', publishedPem, '--key-id', KEY_ID]).status, 2);
 });
