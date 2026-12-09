@@ -1,0 +1,842 @@
+{
+  "_note": "AUDITEXPORT cross fixture (REQ-AUDEXP-006, REQ-AUDEXP-015, D-870), held byte for byte by BIPCircle (api/test/fixtures/auditChainCross.json) and bipcircle-verifier (test/fixtures/auditChainCross.json). Made by BIPCircle's chain writer, export builder and evidence head signer over a test chain, signed with a throwaway test key (only its public half is here). A change of format bumps fixtureVersion and updates both copies.",
+  "fixtureVersion": 1,
+  "chain": [
+    {
+      "sequence": 1,
+      "fundTenantId": "tenant-exp",
+      "timestamp": 1774896321000,
+      "nonce": "nonce-1",
+      "userId": "staff-1",
+      "action": "FUND_UPDATED",
+      "resourceType": "funds",
+      "resourceId": "f-1",
+      "outcome": "success",
+      "correlationId": "corr-1",
+      "previousHash": "0",
+      "userAgent": "not hashed",
+      "createdAt": "2026-03-30T00:00:00.000Z",
+      "entryHash": "95fc97831b76fa87fdbf4a12ed09bcbba3348a398a4fa0c320a4f44656bf2144"
+    },
+    {
+      "sequence": 2,
+      "fundTenantId": "tenant-exp",
+      "timestamp": 1774896322000,
+      "nonce": "nonce-2",
+      "userId": "staff-1",
+      "action": "FUND_UPDATED",
+      "resourceType": "funds",
+      "resourceId": "f-2",
+      "outcome": "success",
+      "correlationId": "corr-2",
+      "previousHash": "95fc97831b76fa87fdbf4a12ed09bcbba3348a398a4fa0c320a4f44656bf2144",
+      "userAgent": "not hashed",
+      "createdAt": "2026-03-30T00:00:00.000Z",
+      "entryHash": "99d1d604d9f15fc5980bd1f3293b020a29fcdad4da1d35cca3907acd55243c53"
+    },
+    {
+      "sequence": 3,
+      "fundTenantId": "tenant-exp",
+      "timestamp": 1774896323000,
+      "nonce": "nonce-3",
+      "userId": "staff-1",
+      "action": "FUND_UPDATED",
+      "resourceType": "funds",
+      "resourceId": "f-3",
+      "outcome": "success",
+      "correlationId": "corr-3",
+      "previousHash": "99d1d604d9f15fc5980bd1f3293b020a29fcdad4da1d35cca3907acd55243c53",
+      "userAgent": "not hashed",
+      "createdAt": "2026-03-30T00:00:00.000Z",
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "entryHash": "1b34233ac21ac5993cb4141ea137b8ce945ea294f40b4ed010b67e21dd48a64d"
+    },
+    {
+      "sequence": 4,
+      "fundTenantId": "tenant-exp",
+      "timestamp": 1774896324000,
+      "nonce": "nonce-4",
+      "userId": "staff-1",
+      "action": "FUND_UPDATED",
+      "resourceType": "funds",
+      "resourceId": "f-4",
+      "outcome": "success",
+      "correlationId": "corr-4",
+      "previousHash": "1b34233ac21ac5993cb4141ea137b8ce945ea294f40b4ed010b67e21dd48a64d",
+      "userAgent": "not hashed",
+      "createdAt": "2026-03-30T00:00:00.000Z",
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "schemaVersion": 2,
+      "sagaId": "saga-4",
+      "originatingUserId": "",
+      "entryHash": "a1271546ee58b2b9966267217f04abe27f1208573ae54d6162f1e9d1de4ced38"
+    },
+    {
+      "sequence": 5,
+      "fundTenantId": "tenant-exp",
+      "timestamp": 1774896325000,
+      "nonce": "nonce-5",
+      "userId": "staff-1",
+      "action": "FUND_UPDATED",
+      "resourceType": "funds",
+      "resourceId": "f-5",
+      "outcome": "success",
+      "correlationId": "corr-5",
+      "previousHash": "a1271546ee58b2b9966267217f04abe27f1208573ae54d6162f1e9d1de4ced38",
+      "userAgent": "not hashed",
+      "createdAt": "2026-03-30T00:00:00.000Z",
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-3-256",
+      "schemaVersion": 3,
+      "before": null,
+      "after": {
+        "9": "nine",
+        "10": "ten",
+        "z": 1,
+        "a": {
+          "y": [
+            3,
+            {
+              "b": 2,
+              "a": 1
+            }
+          ],
+          "x": "é"
+        }
+      },
+      "userEmail": "staff-1@example.test",
+      "userRole": "administrator",
+      "ipAddress": "10.0.0.1",
+      "walletDID": null,
+      "entryHash": "44bfb455f66c4cccd8e56d4de2c82ffa36222647db7cca91c7ed761753dd2870"
+    },
+    {
+      "sequence": 6,
+      "fundTenantId": "tenant-exp",
+      "timestamp": 1774896326000,
+      "nonce": "nonce-6",
+      "userId": "staff-1",
+      "action": "FUND_UPDATED",
+      "resourceType": "funds",
+      "resourceId": "f-6",
+      "outcome": "success",
+      "correlationId": "corr-6",
+      "previousHash": "44bfb455f66c4cccd8e56d4de2c82ffa36222647db7cca91c7ed761753dd2870",
+      "userAgent": "not hashed",
+      "createdAt": "2026-03-30T00:00:00.000Z",
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "schemaVersion": 3,
+      "before": null,
+      "after": {
+        "9": "nine",
+        "10": "ten",
+        "z": 1,
+        "a": {
+          "y": [
+            3,
+            {
+              "b": 2,
+              "a": 1
+            }
+          ],
+          "x": "é"
+        }
+      },
+      "userEmail": "staff-1@example.test",
+      "userRole": "administrator",
+      "ipAddress": "10.0.0.1",
+      "walletDID": null,
+      "entryHash": "19f0f752a955bded970ff085438de4b5756c35391dcae4846ebfe30029082f99"
+    },
+    {
+      "sequence": 7,
+      "fundTenantId": "tenant-exp",
+      "timestamp": 1774896327000,
+      "nonce": "nonce-7",
+      "userId": "staff-1",
+      "action": "FUND_UPDATED",
+      "resourceType": "funds",
+      "resourceId": "f-7",
+      "outcome": "success",
+      "correlationId": "corr-7",
+      "previousHash": "19f0f752a955bded970ff085438de4b5756c35391dcae4846ebfe30029082f99",
+      "userAgent": "not hashed",
+      "createdAt": "2026-03-30T00:00:00.000Z",
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "schemaVersion": 3,
+      "before": null,
+      "after": {
+        "9": "nine",
+        "10": "ten",
+        "z": 1,
+        "a": {
+          "y": [
+            3,
+            {
+              "b": 2,
+              "a": 1
+            }
+          ],
+          "x": "é"
+        }
+      },
+      "userEmail": "staff-1@example.test",
+      "userRole": "administrator",
+      "ipAddress": "10.0.0.1",
+      "walletDID": null,
+      "entryHash": "c2dda438336ee3616e1508c8d93550781afe22e45857f6295fa703dcd5786df8"
+    },
+    {
+      "sequence": 8,
+      "fundTenantId": "tenant-exp",
+      "timestamp": 1774896328000,
+      "nonce": "nonce-8",
+      "userId": "staff-1",
+      "action": "MLRO_CASE_DECIDED",
+      "resourceType": "mlro_cases",
+      "resourceId": "case-secret-8",
+      "outcome": "success",
+      "correlationId": "corr-8",
+      "previousHash": "c2dda438336ee3616e1508c8d93550781afe22e45857f6295fa703dcd5786df8",
+      "userAgent": "not hashed",
+      "createdAt": "2026-03-30T00:00:00.000Z",
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "schemaVersion": 3,
+      "before": null,
+      "after": {
+        "decision": "file_sar"
+      },
+      "userEmail": "staff-1@example.test",
+      "userRole": "administrator",
+      "ipAddress": "10.0.0.1",
+      "walletDID": null,
+      "entryHash": "d5c31dfeef759178a85c7c892b6dfd2ba8754622698df2e377ae9597fa50cfff"
+    },
+    {
+      "sequence": 9,
+      "fundTenantId": "tenant-exp",
+      "timestamp": 1774896329000,
+      "nonce": "nonce-9",
+      "userId": "staff-1",
+      "action": "FUND_UPDATED",
+      "resourceType": "funds",
+      "resourceId": "f-9",
+      "outcome": "success",
+      "correlationId": "corr-9",
+      "previousHash": "d5c31dfeef759178a85c7c892b6dfd2ba8754622698df2e377ae9597fa50cfff",
+      "userAgent": "not hashed",
+      "createdAt": "2026-03-30T00:00:00.000Z",
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "schemaVersion": 3,
+      "before": null,
+      "after": {
+        "9": "nine",
+        "10": "ten",
+        "z": 1,
+        "a": {
+          "y": [
+            3,
+            {
+              "b": 2,
+              "a": 1
+            }
+          ],
+          "x": "é"
+        }
+      },
+      "userEmail": "staff-1@example.test",
+      "userRole": "administrator",
+      "ipAddress": "10.0.0.1",
+      "walletDID": null,
+      "entryHash": "c22ddb0d81e2a012cfce90e90d2379a949270f06c044c6772601c21a07f52afa"
+    },
+    {
+      "sequence": 10,
+      "fundTenantId": "tenant-exp",
+      "timestamp": 1774896330000,
+      "nonce": "nonce-10",
+      "userId": "staff-1",
+      "action": "FUND_UPDATED",
+      "resourceType": "funds",
+      "resourceId": "f-10",
+      "outcome": "success",
+      "correlationId": "corr-10",
+      "previousHash": "c22ddb0d81e2a012cfce90e90d2379a949270f06c044c6772601c21a07f52afa",
+      "userAgent": "not hashed",
+      "createdAt": "2026-03-30T00:00:00.000Z",
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "schemaVersion": 3,
+      "before": null,
+      "after": {
+        "9": "nine",
+        "10": "ten",
+        "z": 1,
+        "a": {
+          "y": [
+            3,
+            {
+              "b": 2,
+              "a": 1
+            }
+          ],
+          "x": "é"
+        }
+      },
+      "userEmail": "staff-1@example.test",
+      "userRole": "administrator",
+      "ipAddress": "10.0.0.1",
+      "walletDID": null,
+      "entryHash": "3010e2e581043152ce753f7b590c15eb5cb8658d9ec67d88c405319078a58a67"
+    },
+    {
+      "sequence": 11,
+      "fundTenantId": "tenant-exp",
+      "timestamp": 1774896331000,
+      "nonce": "nonce-11",
+      "userId": "staff-1",
+      "action": "FUND_UPDATED",
+      "resourceType": "funds",
+      "resourceId": "f-11",
+      "outcome": "success",
+      "correlationId": "corr-11",
+      "previousHash": "3010e2e581043152ce753f7b590c15eb5cb8658d9ec67d88c405319078a58a67",
+      "userAgent": "not hashed",
+      "createdAt": "2026-03-30T00:00:00.000Z",
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "schemaVersion": 3,
+      "before": null,
+      "after": {
+        "9": "nine",
+        "10": "ten",
+        "z": 1,
+        "a": {
+          "y": [
+            3,
+            {
+              "b": 2,
+              "a": 1
+            }
+          ],
+          "x": "é"
+        }
+      },
+      "userEmail": "staff-1@example.test",
+      "userRole": "administrator",
+      "ipAddress": "10.0.0.1",
+      "walletDID": null,
+      "entryHash": "7a0aec96d6ecd833a2d20e602378044aaa6662db36bc960fe9b9f5d7a59e04f8"
+    },
+    {
+      "sequence": 12,
+      "fundTenantId": "tenant-exp",
+      "timestamp": 1774896332000,
+      "nonce": "nonce-12",
+      "userId": "staff-1",
+      "action": "MLRO_CASE_DECIDED",
+      "resourceType": "mlro_cases",
+      "resourceId": "case-secret-12",
+      "outcome": "success",
+      "correlationId": "corr-12",
+      "previousHash": "7a0aec96d6ecd833a2d20e602378044aaa6662db36bc960fe9b9f5d7a59e04f8",
+      "userAgent": "not hashed",
+      "createdAt": "2026-03-30T00:00:00.000Z",
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "schemaVersion": 3,
+      "before": null,
+      "after": {
+        "decision": "file_sar"
+      },
+      "userEmail": "staff-1@example.test",
+      "userRole": "administrator",
+      "ipAddress": "10.0.0.1",
+      "walletDID": null,
+      "entryHash": "0a12f01302775331b2d5979b6e15f640ac615c250c0ae3e6b64fc1c2e2472107"
+    },
+    {
+      "sequence": 13,
+      "fundTenantId": "tenant-exp",
+      "timestamp": 1774896333000,
+      "nonce": "nonce-13",
+      "userId": "staff-1",
+      "action": "FUND_UPDATED",
+      "resourceType": "funds",
+      "resourceId": "f-13",
+      "outcome": "success",
+      "correlationId": "corr-13",
+      "previousHash": "0a12f01302775331b2d5979b6e15f640ac615c250c0ae3e6b64fc1c2e2472107",
+      "userAgent": "not hashed",
+      "createdAt": "2026-03-30T00:00:00.000Z",
+      "tenantId": "tenant-exp",
+      "hashAlgorithm": "SHA-256",
+      "schemaVersion": 3,
+      "before": null,
+      "after": {
+        "9": "nine",
+        "10": "ten",
+        "z": 1,
+        "a": {
+          "y": [
+            3,
+            {
+              "b": 2,
+              "a": 1
+            }
+          ],
+          "x": "é"
+        }
+      },
+      "userEmail": "staff-1@example.test",
+      "userRole": "administrator",
+      "ipAddress": "10.0.0.1",
+      "walletDID": null,
+      "entryHash": "530854617e0ac7261e4484fdeda553a5c57ef6f9951950940290c977b387eb62"
+    }
+  ],
+  "export": {
+    "format": "bipcircle-audit-chain-export",
+    "formatVersion": 1,
+    "tenantId": "tenant-exp",
+    "rows": [
+      {
+        "position": 1,
+        "hidden": false,
+        "entryHash": "95fc97831b76fa87fdbf4a12ed09bcbba3348a398a4fa0c320a4f44656bf2144",
+        "previousHash": "0",
+        "entry": {
+          "timestamp": 1774896321000,
+          "nonce": "nonce-1",
+          "userId": "staff-1",
+          "action": "FUND_UPDATED",
+          "resourceType": "funds",
+          "resourceId": "f-1",
+          "outcome": "success",
+          "correlationId": "corr-1",
+          "sequence": 1
+        }
+      },
+      {
+        "position": 2,
+        "hidden": false,
+        "entryHash": "99d1d604d9f15fc5980bd1f3293b020a29fcdad4da1d35cca3907acd55243c53",
+        "previousHash": "95fc97831b76fa87fdbf4a12ed09bcbba3348a398a4fa0c320a4f44656bf2144",
+        "entry": {
+          "timestamp": 1774896322000,
+          "nonce": "nonce-2",
+          "userId": "staff-1",
+          "action": "FUND_UPDATED",
+          "resourceType": "funds",
+          "resourceId": "f-2",
+          "outcome": "success",
+          "correlationId": "corr-2",
+          "sequence": 2
+        }
+      },
+      {
+        "position": 3,
+        "hidden": false,
+        "entryHash": "1b34233ac21ac5993cb4141ea137b8ce945ea294f40b4ed010b67e21dd48a64d",
+        "previousHash": "99d1d604d9f15fc5980bd1f3293b020a29fcdad4da1d35cca3907acd55243c53",
+        "entry": {
+          "timestamp": 1774896323000,
+          "nonce": "nonce-3",
+          "userId": "staff-1",
+          "action": "FUND_UPDATED",
+          "resourceType": "funds",
+          "resourceId": "f-3",
+          "outcome": "success",
+          "correlationId": "corr-3",
+          "hashAlgorithm": "SHA-256",
+          "tenantId": "tenant-exp",
+          "sequence": 3
+        }
+      },
+      {
+        "position": 4,
+        "hidden": false,
+        "entryHash": "a1271546ee58b2b9966267217f04abe27f1208573ae54d6162f1e9d1de4ced38",
+        "previousHash": "1b34233ac21ac5993cb4141ea137b8ce945ea294f40b4ed010b67e21dd48a64d",
+        "entry": {
+          "timestamp": 1774896324000,
+          "nonce": "nonce-4",
+          "userId": "staff-1",
+          "action": "FUND_UPDATED",
+          "resourceType": "funds",
+          "resourceId": "f-4",
+          "outcome": "success",
+          "correlationId": "corr-4",
+          "hashAlgorithm": "SHA-256",
+          "tenantId": "tenant-exp",
+          "sequence": 4,
+          "schemaVersion": 2,
+          "originatingUserId": "",
+          "sagaId": "saga-4"
+        }
+      },
+      {
+        "position": 5,
+        "hidden": false,
+        "entryHash": "44bfb455f66c4cccd8e56d4de2c82ffa36222647db7cca91c7ed761753dd2870",
+        "previousHash": "a1271546ee58b2b9966267217f04abe27f1208573ae54d6162f1e9d1de4ced38",
+        "entry": {
+          "timestamp": 1774896325000,
+          "nonce": "nonce-5",
+          "userId": "staff-1",
+          "action": "FUND_UPDATED",
+          "resourceType": "funds",
+          "resourceId": "f-5",
+          "outcome": "success",
+          "correlationId": "corr-5",
+          "hashAlgorithm": "SHA-3-256",
+          "tenantId": "tenant-exp",
+          "sequence": 5,
+          "schemaVersion": 3,
+          "before": null,
+          "after": {
+            "9": "nine",
+            "10": "ten",
+            "z": 1,
+            "a": {
+              "y": [
+                3,
+                {
+                  "b": 2,
+                  "a": 1
+                }
+              ],
+              "x": "é"
+            }
+          },
+          "userEmail": "staff-1@example.test",
+          "userRole": "administrator",
+          "ipAddress": "10.0.0.1",
+          "walletDID": null
+        }
+      },
+      {
+        "position": 6,
+        "hidden": false,
+        "entryHash": "19f0f752a955bded970ff085438de4b5756c35391dcae4846ebfe30029082f99",
+        "previousHash": "44bfb455f66c4cccd8e56d4de2c82ffa36222647db7cca91c7ed761753dd2870",
+        "entry": {
+          "timestamp": 1774896326000,
+          "nonce": "nonce-6",
+          "userId": "staff-1",
+          "action": "FUND_UPDATED",
+          "resourceType": "funds",
+          "resourceId": "f-6",
+          "outcome": "success",
+          "correlationId": "corr-6",
+          "hashAlgorithm": "SHA-256",
+          "tenantId": "tenant-exp",
+          "sequence": 6,
+          "schemaVersion": 3,
+          "before": null,
+          "after": {
+            "9": "nine",
+            "10": "ten",
+            "z": 1,
+            "a": {
+              "y": [
+                3,
+                {
+                  "b": 2,
+                  "a": 1
+                }
+              ],
+              "x": "é"
+            }
+          },
+          "userEmail": "staff-1@example.test",
+          "userRole": "administrator",
+          "ipAddress": "10.0.0.1",
+          "walletDID": null
+        }
+      },
+      {
+        "position": 7,
+        "hidden": false,
+        "entryHash": "c2dda438336ee3616e1508c8d93550781afe22e45857f6295fa703dcd5786df8",
+        "previousHash": "19f0f752a955bded970ff085438de4b5756c35391dcae4846ebfe30029082f99",
+        "entry": {
+          "timestamp": 1774896327000,
+          "nonce": "nonce-7",
+          "userId": "staff-1",
+          "action": "FUND_UPDATED",
+          "resourceType": "funds",
+          "resourceId": "f-7",
+          "outcome": "success",
+          "correlationId": "corr-7",
+          "hashAlgorithm": "SHA-256",
+          "tenantId": "tenant-exp",
+          "sequence": 7,
+          "schemaVersion": 3,
+          "before": null,
+          "after": {
+            "9": "nine",
+            "10": "ten",
+            "z": 1,
+            "a": {
+              "y": [
+                3,
+                {
+                  "b": 2,
+                  "a": 1
+                }
+              ],
+              "x": "é"
+            }
+          },
+          "userEmail": "staff-1@example.test",
+          "userRole": "administrator",
+          "ipAddress": "10.0.0.1",
+          "walletDID": null
+        }
+      },
+      {
+        "position": 8,
+        "hidden": true,
+        "entryHash": "d5c31dfeef759178a85c7c892b6dfd2ba8754622698df2e377ae9597fa50cfff",
+        "previousHash": "c2dda438336ee3616e1508c8d93550781afe22e45857f6295fa703dcd5786df8"
+      },
+      {
+        "position": 9,
+        "hidden": false,
+        "entryHash": "c22ddb0d81e2a012cfce90e90d2379a949270f06c044c6772601c21a07f52afa",
+        "previousHash": "d5c31dfeef759178a85c7c892b6dfd2ba8754622698df2e377ae9597fa50cfff",
+        "entry": {
+          "timestamp": 1774896329000,
+          "nonce": "nonce-9",
+          "userId": "staff-1",
+          "action": "FUND_UPDATED",
+          "resourceType": "funds",
+          "resourceId": "f-9",
+          "outcome": "success",
+          "correlationId": "corr-9",
+          "hashAlgorithm": "SHA-256",
+          "tenantId": "tenant-exp",
+          "sequence": 9,
+          "schemaVersion": 3,
+          "before": null,
+          "after": {
+            "9": "nine",
+            "10": "ten",
+            "z": 1,
+            "a": {
+              "y": [
+                3,
+                {
+                  "b": 2,
+                  "a": 1
+                }
+              ],
+              "x": "é"
+            }
+          },
+          "userEmail": "staff-1@example.test",
+          "userRole": "administrator",
+          "ipAddress": "10.0.0.1",
+          "walletDID": null
+        }
+      },
+      {
+        "position": 10,
+        "hidden": false,
+        "entryHash": "3010e2e581043152ce753f7b590c15eb5cb8658d9ec67d88c405319078a58a67",
+        "previousHash": "c22ddb0d81e2a012cfce90e90d2379a949270f06c044c6772601c21a07f52afa",
+        "entry": {
+          "timestamp": 1774896330000,
+          "nonce": "nonce-10",
+          "userId": "staff-1",
+          "action": "FUND_UPDATED",
+          "resourceType": "funds",
+          "resourceId": "f-10",
+          "outcome": "success",
+          "correlationId": "corr-10",
+          "hashAlgorithm": "SHA-256",
+          "tenantId": "tenant-exp",
+          "sequence": 10,
+          "schemaVersion": 3,
+          "before": null,
+          "after": {
+            "9": "nine",
+            "10": "ten",
+            "z": 1,
+            "a": {
+              "y": [
+                3,
+                {
+                  "b": 2,
+                  "a": 1
+                }
+              ],
+              "x": "é"
+            }
+          },
+          "userEmail": "staff-1@example.test",
+          "userRole": "administrator",
+          "ipAddress": "10.0.0.1",
+          "walletDID": null
+        }
+      },
+      {
+        "position": 11,
+        "hidden": false,
+        "entryHash": "7a0aec96d6ecd833a2d20e602378044aaa6662db36bc960fe9b9f5d7a59e04f8",
+        "previousHash": "3010e2e581043152ce753f7b590c15eb5cb8658d9ec67d88c405319078a58a67",
+        "entry": {
+          "timestamp": 1774896331000,
+          "nonce": "nonce-11",
+          "userId": "staff-1",
+          "action": "FUND_UPDATED",
+          "resourceType": "funds",
+          "resourceId": "f-11",
+          "outcome": "success",
+          "correlationId": "corr-11",
+          "hashAlgorithm": "SHA-256",
+          "tenantId": "tenant-exp",
+          "sequence": 11,
+          "schemaVersion": 3,
+          "before": null,
+          "after": {
+            "9": "nine",
+            "10": "ten",
+            "z": 1,
+            "a": {
+              "y": [
+                3,
+                {
+                  "b": 2,
+                  "a": 1
+                }
+              ],
+              "x": "é"
+            }
+          },
+          "userEmail": "staff-1@example.test",
+          "userRole": "administrator",
+          "ipAddress": "10.0.0.1",
+          "walletDID": null
+        }
+      },
+      {
+        "position": 12,
+        "hidden": true,
+        "entryHash": "0a12f01302775331b2d5979b6e15f640ac615c250c0ae3e6b64fc1c2e2472107",
+        "previousHash": "7a0aec96d6ecd833a2d20e602378044aaa6662db36bc960fe9b9f5d7a59e04f8"
+      },
+      {
+        "position": 13,
+        "hidden": false,
+        "entryHash": "530854617e0ac7261e4484fdeda553a5c57ef6f9951950940290c977b387eb62",
+        "previousHash": "0a12f01302775331b2d5979b6e15f640ac615c250c0ae3e6b64fc1c2e2472107",
+        "entry": {
+          "timestamp": 1774896333000,
+          "nonce": "nonce-13",
+          "userId": "staff-1",
+          "action": "FUND_UPDATED",
+          "resourceType": "funds",
+          "resourceId": "f-13",
+          "outcome": "success",
+          "correlationId": "corr-13",
+          "hashAlgorithm": "SHA-256",
+          "tenantId": "tenant-exp",
+          "sequence": 13,
+          "schemaVersion": 3,
+          "before": null,
+          "after": {
+            "9": "nine",
+            "10": "ten",
+            "z": 1,
+            "a": {
+              "y": [
+                3,
+                {
+                  "b": 2,
+                  "a": 1
+                }
+              ],
+              "x": "é"
+            }
+          },
+          "userEmail": "staff-1@example.test",
+          "userRole": "administrator",
+          "ipAddress": "10.0.0.1",
+          "walletDID": null
+        }
+      }
+    ],
+    "signedHead": {
+      "payload": {
+        "kind": "audit_chain_head",
+        "format": "bipcircle-audit-chain-export",
+        "formatVersion": 1,
+        "tenantId": "tenant-exp",
+        "firstPosition": 1,
+        "lastPosition": 13,
+        "rowCount": 13,
+        "hiddenCount": 2,
+        "anchorPreviousHash": "0",
+        "headHash": "530854617e0ac7261e4484fdeda553a5c57ef6f9951950940290c977b387eb62",
+        "rowsDigest": "a9cb92e43b3d2ec833dabc448866161e4c4a19dc9079152058eae9938cbf5e9b",
+        "rowsDigestAlgorithm": "SHA-256",
+        "issuedAt": "2026-12-08T12:00:00.000Z",
+        "signAlgorithm": "EC_SIGN_P256_SHA256",
+        "keyId": "projects/local-dev-project/locations/europe-west2/keyRings/bipcircle-wallets/cryptoKeys/audit-chain-signer/cryptoKeyVersions/1",
+        "publicKeyJwk": {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "0vGzN8B2ExFJkIygRedYtsASRjvYxJXFf1-L3pE1mCo",
+          "y": "4RLoXR-Ubo1Ne2cugRM9ghsQpF1_YVsZNBT_1aMphfQ"
+        }
+      },
+      "signature": "MEUCIHWv/huGGqcGFlqUtcL8bhRbjzINEtXiVg3gVKbtw2PvAiEAlJLkH0sw8zWvc0tfVFEMA5fKI4Afq9Chk548+OBwtA0="
+    }
+  },
+  "evidencePack": {
+    "3": "x",
+    "receipt": {
+      "id": "0f1e2d3c4b5a6978",
+      "amount": "10.00",
+      "fundTenantId": "tenant-exp"
+    },
+    "list": [
+      {
+        "b": 2,
+        "a": "é"
+      },
+      null
+    ],
+    "signedHead": {
+      "payload": {
+        "kind": "evidence_pack_head",
+        "format": "bipcircle-evidence-pack",
+        "formatVersion": 1,
+        "tenantId": "tenant-exp",
+        "resourceType": "receipt",
+        "resourceId": "0f1e2d3c4b5a6978",
+        "bodyDigest": "1eed9cf6e59ab177847e1347f247e69cf58f25041f778785953c6d5c1dea5d47",
+        "bodyDigestAlgorithm": "SHA-256",
+        "issuedAt": "2026-12-08T12:00:00.000Z",
+        "signAlgorithm": "EC_SIGN_P256_SHA256",
+        "keyId": "projects/local-dev-project/locations/europe-west2/keyRings/bipcircle-wallets/cryptoKeys/audit-chain-signer/cryptoKeyVersions/1",
+        "publicKeyJwk": {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "0vGzN8B2ExFJkIygRedYtsASRjvYxJXFf1-L3pE1mCo",
+          "y": "4RLoXR-Ubo1Ne2cugRM9ghsQpF1_YVsZNBT_1aMphfQ"
+        }
+      },
+      "signature": "MEUCIQCi3Mm/CQh4eSujSdMCtwoPzs2G8AMQDXXJswp0pGCiLwIgQhvsHbEDb+2TIpLmBGpMIKEdjIcagZroz+3VV9cYWGY="
+    }
+  },
+  "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE0vGzN8B2ExFJkIygRedYtsASRjvY\nxJXFf1+L3pE1mCrhEuhdH5RujU17Zy6BEz2CGxCkXX9hWxk0FP/VoymF9A==\n-----END PUBLIC KEY-----\n"
+}

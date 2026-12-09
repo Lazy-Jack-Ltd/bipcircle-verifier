@@ -7,6 +7,16 @@ All notable changes to `@lazyjackorg/bipcircle-verifier`.
 > never published, so no third party has ever run them. 0.7.0 is therefore the first
 > release to carry the 0.5.0 and 0.6.0 work, and the notes for all three are below.
 
+## [Unreleased]
+
+**A second command, `bipcircle-verify-audit`: check a BIPCircle audit chain export or signed evidence pack offline.**
+
+- New `src/audit/`: the published hash algorithm of every audit chain version (v0, v1, v2, v3; SHA-256 and SHA-3-256), the checks and the command line. Node 20 or later, no dependency, no network unless asked to fetch the published key over https, and the key is never taken from the file being checked.
+- A rewritten, removed, reordered or tail removed entry, a forged head and a wrong key each fail with their own code. Rows the reader may not see are position and hashes only and still verify.
+- The signed head carries a digest over every row, so rows standing before a hidden row cannot be rewritten and hashed again.
+- A remediation marker that bridges a break is never accepted unless named with `--accept-marker`.
+- New shared fixture `test/fixtures/auditChainCross.json`, made by BIPCircle's own writer and export builder.
+
 ## [0.8.1] — 2026-12-07
 
 **First release through npm staged publishing.** Same verifier as 0.8.0 (which was tagged but never published). The release workflow now stages the publish through the npm trusted publisher (GitHub OIDC, no stored npm token, provenance automatic); a maintainer approves each version on npmjs.com with 2FA before it becomes public. The trusted publisher is allowed stage publish only.

@@ -168,6 +168,43 @@ The verifier trusts only:
 
 The verifier does **not** trust BIPCircle, Lazy-Jack, the bank-service operator, the GCS witness host, or this binary's source (you can read it, build it, and check the npm and SLSA provenance on every release).
 
+## Audit chain export and evidence pack (`bipcircle-verify-audit`)
+
+A second command, separate from the reserve verifier above. It checks, offline, an export of a tenant's audit chain or a signed evidence pack that BIPCircle handed you. It never calls the BIPCircle API, needs no shared secret and no dependency, and never takes the key from the file it checks. (Not in a published release yet: build from source.)
+
+**1. Get the public key, not from the file.** The PEM of each audit chain signer key version is published in the public verifier witnesses bucket:
+
+```
+https://storage.googleapis.com/<witnesses bucket>/audit-chain-signer/v<version>.pem
+```
+
+The key id a signed head names is the key version name (it ends `/cryptoKeyVersions/<version>`).
+
+**2. Verify.**
+
+```bash
+bipcircle-verify-audit --export chain.json  --fetch-public-key https://storage.googleapis.com/<bucket>/audit-chain-signer/v1.pem --key-id <key version name>
+bipcircle-verify-audit --export chain.json  --public-key audit-chain-signer-v1.pem
+bipcircle-verify-audit --evidence pack.json --public-key audit-chain-signer-v1.pem
+```
+
+Options: `--jwks <file>` or `--fetch-jwks <https url>` (a key set whose `kid` is the key version name), `--accept-marker <position>` (a remediation marker you accept; never accepted silently), `--json`, `--help`.
+
+Exit `0` PASS. Exit `1` FAIL with the first break named: `WRONG_KEY`, `KEY_NOT_FOUND`, `HEAD_SIGNATURE_INVALID`, `OUT_OF_ORDER`, `POSITION_MISMATCH`, `TENANT_MISMATCH`, `REWRITTEN_ENTRY`, `BROKEN_LINK`, `HEAD_MISMATCH`, `EVIDENCE_CHANGED`, `MALFORMED`. Exit `2` the check could not run.
+
+**What is checked.** The head is signed by the audit chain signer and checked with your key. Every visible row's hash is recomputed by the rules of its own version and every row links to the one before. A row you may not see is its position and two hashes only. The head signs the first and last position, the counts, the anchor and head hashes, and a digest over every row.
+
+**Hash rules per chain version** (`src/audit/hashSpec.js`). An entry hash is `HASH(content + previousHash)` in lower case hex; `HASH` is the entry's `hashAlgorithm` (SHA-256 when absent, or SHA-3-256); `content` is JSON with these fields in this order, a field absent from the entry being left out:
+
+| Version | How you tell | Fields |
+|---|---|---|
+| v0 | no `schemaVersion` and no `hashAlgorithm` | `timestamp, nonce, userId, action, resourceType, resourceId, outcome, correlationId, hashAlgorithm, tenantId` |
+| v1 | no `schemaVersion`, or 1 | the v0 fields, then `sequence` |
+| v2 | `schemaVersion` 2 | v1, then `schemaVersion`, then `originatingUserId, approvalRequestId, sagaId` (empty or absent is `null`) |
+| v3 | `schemaVersion` 3 | v1, then `schemaVersion, originatingUserId, approvalRequestId, sagaId, before, after, userEmail, userRole, ipAddress, walletDID` (absent is `null`; keys of `before` and `after` sorted at every depth) |
+
+The limit of this check: whether a remediation marker was authorised is recorded on BIPCircle's side only, so one that bridges a break fails unless you name it.
+
 ## Protocol
 
   https://github.com/Lazy-Jack-Ltd/bipcircle/blob/main/Documentation/architecture/public-reserve-verifier-protocol.md
