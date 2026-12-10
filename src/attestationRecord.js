@@ -43,14 +43,26 @@
 
 'use strict';
 
+import { readFileSync } from 'node:fs';
+
 export const SUPPORTED_CANONICAL_RECORD_VERSIONS = new Set(['v1', 'v2']);
 
-/** Verdicts the producer's verdict engine can emit (dailyReserveAttestation.js). */
+/** Verdicts the producer's verdict engine can emit, by class (publishedVerdicts.json). A word of an unknown class stops the load. */
+const WORD_CLASSES = ['clean', 'surplus', 'drift', 'coverage'];
+const WORDS = Object.entries(JSON.parse(readFileSync(new URL('./publishedVerdicts.json', import.meta.url), 'utf8')))
+  .filter(([word]) => !word.startsWith('_'));
+const unclassed = WORDS.filter(([, cls]) => !WORD_CLASSES.includes(cls));
+if (unclassed.length > 0) throw new Error(`publishedVerdicts.json: unknown class for ${unclassed.map(([w]) => w).join(', ')}`);
+const wordsOf = (cls) => new Set(WORDS.filter(([, c]) => c === cls).map(([w]) => w));
+
+export const PUBLISHED_CLEAN_VERDICTS = wordsOf('clean');
 export const PUBLISHED_VERDICT_BALANCED = 'balanced';
+/** Producer disclosed a reserve ABOVE the liability on complete data. */
+export const PUBLISHED_SURPLUS_VERDICTS = wordsOf('surplus');
 /** Producer DETECTED drift — the record itself is evidence of a discrepancy. */
-export const PUBLISHED_DRIFT_VERDICTS = new Set(['out_of_tolerance', 'partial_drift']);
+export const PUBLISHED_DRIFT_VERDICTS = wordsOf('drift');
 /** Producer could not fully verify (missing view / coverage) — not drift, not clean. */
-export const PUBLISHED_COVERAGE_VERDICTS = new Set(['partial_balanced', 'provider_unavailable']);
+export const PUBLISHED_COVERAGE_VERDICTS = wordsOf('coverage');
 
 class RecordError extends Error {
   constructor(code, message) {

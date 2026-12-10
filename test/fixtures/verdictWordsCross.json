@@ -1,0 +1,11 @@
+{
+  "_note": "Every status word BIPCircle's reserve attestation can reach, whether it may be anchored, and what the public verifier says for a fully backed cell published under it. This file is byte for byte the same in BIPCircle (api/test/fixtures/verdictWordsCross.json) and in bipcircle-verifier (test/fixtures/verdictWordsCross.json): both sides test it, so neither can add or rename a word alone. REQ-RSVFIX-002.",
+  "words": {
+    "balanced": { "publishable": true, "verifier": "PASS" },
+    "over_reserved": { "publishable": true, "verifier": "PASS" },
+    "out_of_tolerance": { "publishable": true, "verifier": "FAIL" },
+    "partial_drift": { "publishable": false, "verifier": "FAIL" },
+    "partial_balanced": { "publishable": false, "verifier": "INCONCLUSIVE" },
+    "provider_unavailable": { "publishable": false, "verifier": "INCONCLUSIVE" }
+  }
+}

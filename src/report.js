@@ -86,6 +86,11 @@ export function renderHuman(result, { network = 'mainnet', txHash } = {}) {
     L.push('    (that is a published attestation of drift, not a verifier malfunction)');
   }
 
+  // A disclosed surplus is said next to the verdict, so a PASS is never read as "the figures matched exactly".
+  for (const n of result.notes || []) {
+    L.push(`  ↳ OVER RESERVED by ${formatMinor(n.surplusMinorUnits, n.decimals, n.currency)} (disclosed by the issuer; the cell is fully backed)`);
+  }
+
   // v0.6.0 — the published attestation record (Memo 1). These are the
   // ISSUER'S CLAIMS, shown for transparency; the TREASURY block below is
   // independently re-derived from the signed seals + the chain and is the

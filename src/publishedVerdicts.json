@@ -1,0 +1,9 @@
+{
+  "_note": "Every status word the producer's verdict engine can write into Memo 1, and the class this verifier reads it as. clean: complete data, views agree. surplus: complete data, reserve above the liability, disclosed by the issuer (D-183, D-694: PASS with a note, only when this verifier's own reading shows reserves at or above supply). drift: the issuer records a discrepancy (FAIL). coverage: a view was not read (INCONCLUSIVE). A word not listed here is INCONCLUSIVE. test/fixtures/verdictWordsCross.json is the same file in BIPCircle and must list the same words.",
+  "balanced": "clean",
+  "over_reserved": "surplus",
+  "out_of_tolerance": "drift",
+  "partial_drift": "drift",
+  "partial_balanced": "coverage",
+  "provider_unavailable": "coverage"
+}

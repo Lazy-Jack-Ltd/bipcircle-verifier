@@ -3,9 +3,9 @@
   "grandfathered": {
     "src/index.js": {
       "grandfathered": true,
-      "maxLoc": 654,
-      "measuredAt": "2026-12-07",
-      "reason": "GRANDFATHERED at 654 lines"
+      "maxLoc": 645,
+      "measuredAt": "2026-12-10",
+      "reason": "GRANDFATHERED at 645 lines"
     },
     "test/registryIdentity.test.js": {
       "grandfathered": true,

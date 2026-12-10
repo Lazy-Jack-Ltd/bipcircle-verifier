@@ -7,6 +7,14 @@ All notable changes to `@lazyjackorg/bipcircle-verifier`.
 > never published, so no third party has ever run them. 0.7.0 is therefore the first
 > release to carry the 0.5.0 and 0.6.0 work, and the notes for all three are below.
 
+## [Unreleased]
+
+**A disclosed reserve surplus (`over_reserved`) is now PASS with a note, not INCONCLUSIVE** (BIPCircle decisions D-183 and D-694, which 0.8.x did not implement).
+
+- `over_reserved` PASSes only when this verifier's own figures show the named cell's signed reserves at or above its on-chain supply; the report says `OVER RESERVED by <amount>` under the verdict and the JSON result carries it in `notes[]`. Reserves below supply is FAIL (`PUBLISHED_SURPLUS_NOT_SEEN`), even inside a declared tolerance; a run that did not compare the cell is INCONCLUSIVE (`PUBLISHED_SURPLUS_UNCONFIRMED`).
+- The status words and their classes are `src/publishedVerdicts.json`; `test/fixtures/verdictWordsCross.json` is the same file as in BIPCircle.
+- First test against real artefacts: the two XRPL testnet anchors of 9 December 2026, their witness, key list and supply reads (`test/fixtures/realAnchors20261209.json`). Both are PASS.
+
 ## [0.8.1] — 2026-12-07
 
 **First release through npm staged publishing.** Same verifier as 0.8.0 (which was tagged but never published). The release workflow now stages the publish through the npm trusted publisher (GitHub OIDC, no stored npm token, provenance automatic); a maintainer approves each version on npmjs.com with 2FA before it becomes public. The trusted publisher is allowed stage publish only.

@@ -56,9 +56,8 @@ import {
   parseCanonicalRecord,
   bindRecordToCell,
   resolveCellCurrency,
-  PUBLISHED_VERDICT_BALANCED,
-  PUBLISHED_DRIFT_VERDICTS,
 } from './attestationRecord.js';
+import { gradePublishedVerdict, gradeSurplusClaim } from './publishedVerdict.js';
 import {
   getEthereumErc20TotalSupply,
   getXrplIssuedSupply,
@@ -105,6 +104,8 @@ export async function verify({
     // else already made it FAIL). A verifier must never say PASS for a check
     // it did not run.
     inconclusive: [],
+    // Things a reader must see that do not change the verdict (a disclosed surplus).
+    notes: [],
   };
 
   // Resolve trust roots from the tenant registry OR explicit override.
@@ -277,21 +278,9 @@ export async function verify({
         claimed: record.claimed,
         committed: { bank: record.claimed.bank !== null, delta: record.claimed.delta !== null },
       };
-      // Surface the PUBLISHED verdict — a non-'balanced' record must never
-      // yield a quiet PASS (finding 12, item 2).
-      if (record.verdict !== PUBLISHED_VERDICT_BALANCED) {
-        if (PUBLISHED_DRIFT_VERDICTS.has(record.verdict)) {
-          result.failures.push({
-            stage: 'record',
-            reason: `PUBLISHED_VERDICT_DRIFT: the anchored record itself declares verdict '${record.verdict}' for the ${record.currency} cell — the issuer's own attestation records a detected discrepancy on ${record.asOfDate}. This transaction is evidence of drift, not of backing.`,
-          });
-        } else {
-          result.inconclusive.push({
-            stage: 'record',
-            reason: `PUBLISHED_VERDICT_NOT_BALANCED: the anchored record declares verdict '${record.verdict}' for the ${record.currency} cell — the issuer's own attestation does not claim the cell was fully verified on ${record.asOfDate} (coverage/view incomplete${record.verdict === 'partial_balanced' || record.verdict === 'provider_unavailable' ? '' : ', or an unrecognised verdict token'}). The verdict cannot be PASS.`,
-          });
-        }
-      }
+      // Surface the PUBLISHED verdict (publishedVerdict.js): a record that
+      // disclaims full backing must never yield a quiet PASS (finding 12, item 2).
+      gradePublishedVerdict(result, record);
     } catch (err) {
       result.stages.record = { ok: null, present: true, error: err.code || 'RECORD_MALFORMED' };
       result.inconclusive.push({
@@ -639,6 +628,8 @@ export async function verify({
       cells,
     };
   }
+
+  gradeSurplusClaim(result, record);
 
   // Verdict precedence: any failure → FAIL; else any unperformed check →
   // INCONCLUSIVE; only a fully-executed, fully-clean run → PASS.
