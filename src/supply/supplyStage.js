@@ -200,6 +200,17 @@ async function verifyCell(result, cellCurrency, cellTokens, ctx) {
   const { perToken, cellSupplyMinor } = await readCellSupply(cellCurrency, cellTokens, cellDecimals, ctx);
   const tolerance = cellTolerance(cellTokens, cellDecimals);
   const cmp = compareReservesVsSupply({ reservesMinorUnits: reserves.totalMinorUnits, onChainSupplyMinorUnits: cellSupplyMinor, toleranceMinorUnits: tolerance });
+  reportCellOutcome(result, cellCurrency, cellDecimals, cmp, reserves);
+  return {
+    currency: cellCurrency, decimals: cellDecimals, ok: cmp.ok, ...cmp,
+    toleranceMinorUnits: tolerance.toString(),
+    reserveAccountCount: reserves.accountCount, reserveSealCount: reserves.matchedSealCount, unpinnedSealCount: reserves.unpinnedSealCount,
+    perToken,
+  };
+}
+
+/** A shortfall is FAIL; a cell with no seal from a pinned account is also INCONCLUSIVE (B3). */
+function reportCellOutcome(result, cellCurrency, cellDecimals, cmp, reserves) {
   if (!cmp.ok) {
     const noEvidence = reserves.accountCount === 0
       ? ' No balance seal for this currency appears in the witness — either a genuine zero reserve or missing evidence; both must FAIL.'
@@ -215,12 +226,6 @@ async function verifyCell(result, cellCurrency, cellTokens, ctx) {
       reason: `NO_RESERVE_EVIDENCE[${cellCurrency}]: the witness holds no balance seal from a pinned ${cellCurrency} reserve account (${reserves.unpinnedSealCount} from unpinned accounts). A reserve of zero built from no evidence is not a verified reserve, so the verdict cannot be PASS.`,
     });
   }
-  return {
-    currency: cellCurrency, decimals: cellDecimals, ok: cmp.ok, ...cmp,
-    toleranceMinorUnits: tolerance.toString(),
-    reserveAccountCount: reserves.accountCount, reserveSealCount: reserves.matchedSealCount, unpinnedSealCount: reserves.unpinnedSealCount,
-    perToken,
-  };
 }
 
 function cellError(result, cellCurrency, err) {

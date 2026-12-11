@@ -63,7 +63,21 @@ export async function fetchAttestationTx({ txHash, network = 'mainnet', rpcUrl, 
     throw new Error(`fetchAttestationTx: XRPL RPC error: ${body.result?.error_message || body.result?.error || 'unknown'}`);
   }
   checkAnchorOutcome(body.result, txHash);
-  const memos = (body.result.Memos || []).map((m) => ({
+  const { verifierMemo, canonicalRecord } = readMemos(body.result, txHash);
+  return {
+    verifierMemo,
+    canonicalRecord,
+    ledgerIndex: body.result.ledger_index,
+    account: body.result.Account,
+    validated: body.result.validated,
+    transactionResult: body.result.meta.TransactionResult,
+    closeTimeMs: closeTimeMsOf(body.result.date),
+  };
+}
+
+/** Memo 5 (required, JSON) and Memo 1 (optional) of the transaction. Moved out of fetchAttestationTx unchanged. */
+function readMemos(tx, txHash) {
+  const memos = (tx.Memos || []).map((m) => ({
     type: m.Memo?.MemoType ? hexToUtf8(m.Memo.MemoType) : '',
     data: m.Memo?.MemoData ? hexToUtf8(m.Memo.MemoData) : '',
   }));
@@ -78,15 +92,7 @@ export async function fetchAttestationTx({ txHash, network = 'mainnet', rpcUrl, 
     throw new Error(`fetchAttestationTx: '${MEMO_TYPE_VERIFIER}' memo is not valid JSON: ${err.message}`);
   }
   const canonicalRecord = memos.find((m) => m.type === MEMO_TYPE_CANONICAL)?.data || null;
-  return {
-    verifierMemo,
-    canonicalRecord,
-    ledgerIndex: body.result.ledger_index,
-    account: body.result.Account,
-    validated: body.result.validated,
-    transactionResult: body.result.meta.TransactionResult,
-    closeTimeMs: closeTimeMsOf(body.result.date),
-  };
+  return { verifierMemo, canonicalRecord };
 }
 
 function coded(code, message) {
