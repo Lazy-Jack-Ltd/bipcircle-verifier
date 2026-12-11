@@ -35,6 +35,18 @@ All notable changes to `@lazyjackorg/bipcircle-verifier`.
 - The status words and their classes are `src/publishedVerdicts.json`; `test/fixtures/verdictWordsCross.json` is the same file as in BIPCircle.
 - First test against real artefacts: the two XRPL testnet anchors of 9 December 2026, their witness, key list and supply reads (`test/fixtures/realAnchors20261209.json`). Both are PASS.
 
+**A second command, `bipcircle-verify-audit`: check a BIPCircle audit chain export or signed evidence pack offline.**
+
+- New `src/audit/`: the published hash algorithm of every audit chain version (v0, v1, v2, v3; SHA-256 and SHA-3-256), the checks and the command line. Node 20 or later, no dependency, no network unless asked to fetch the published key over https, and the key is never taken from the file being checked.
+- A rewritten, removed, reordered or tail removed entry, a forged head and a wrong key each fail with their own code. Rows the reader may not see are position and hashes only and still verify.
+- The signed head carries a digest over every row, so rows standing before a hidden row cannot be rewritten and hashed again.
+- A remediation marker that bridges a break is never accepted unless named with `--accept-marker`.
+- New shared fixture `test/fixtures/auditChainCross.json`, made by BIPCircle's own writer and export builder.
+- Nothing uncovered passes (AUDITEXPORT3, REQ-AUDEXP-016): a visible entry may carry only the fields its chain version hashes, so a rewritten `before`, `after`, `userEmail`, `userRole`, `ipAddress` or `walletDID` on a v0, v1 or v2 row is refused instead of passing; a hidden row is exactly `position`, `hidden`, `entryHash`, `previousHash` (an action name on it is refused); the file and its signed head carry nothing beside their parts. New codes `UNCOVERED_FIELD` and `UNKNOWN_SCHEMA_VERSION` (any `schemaVersion` but absent, `null`, 1, 2 or 3 fails closed). A row with no boolean `hidden` is `MALFORMED`.
+- Which rows are hidden is bound, not only how many (REQ-AUDEXP-017): tests prove that moving the hidden mark to another row with the count kept, or sliding a hidden position, fails on the row digest.
+- The key id is always pinned (REQ-AUDEXP-019): `--public-key` and `--fetch-public-key` now require `--key-id` (a usage error, exit 2, names the flag); with a key set, `--key-id` picks the key and the head must name it; a trusted key with no id matches no head. **Breaking for callers who passed a bare key without `--key-id`.**
+- The shared fixture's v0, v1 and v2 rows now store the payload and identity those versions do not hash, as real rows do.
+
 ## [0.8.1] — 2026-12-07
 
 **First release through npm staged publishing.** Same verifier as 0.8.0 (which was tagged but never published). The release workflow now stages the publish through the npm trusted publisher (GitHub OIDC, no stored npm token, provenance automatic); a maintainer approves each version on npmjs.com with 2FA before it becomes public. The trusted publisher is allowed stage publish only.

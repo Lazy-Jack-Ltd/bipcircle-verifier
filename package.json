@@ -8,7 +8,8 @@
     "node": ">=20"
   },
   "bin": {
-    "bipcircle-verify": "./bin/bipcircle-verify.js"
+    "bipcircle-verify": "./bin/bipcircle-verify.js",
+    "bipcircle-verify-audit": "./bin/bipcircle-verify-audit.js"
   },
   "main": "./src/index.js",
   "exports": {
@@ -19,7 +20,7 @@
   },
   "scripts": {
     "test": "node --test test/*.test.js",
-    "lint": "node --check src/*.js bin/*.js"
+    "lint": "node --check src/*.js bin/*.js && node --check src/audit/hashSpec.js && node --check src/audit/verifyCore.js && node --check src/audit/verifyAuditExport.js"
   },
   "files": [
     "bin/",
