@@ -25,6 +25,7 @@ import { buildCanonicalInput } from '../src/canonical.js';
 import { computeMerkleRoot, leafDigest } from '../src/merkle.js';
 import { verify } from '../src/index.js';
 import { _setForTests as setRegistryForTests, _resetForTests as resetRegistry } from '../src/tenantRegistry.js';
+import { anchoredTx, xrplAtHeight } from './support/anchorShape.js';
 
 const TENANT = 'tvvin-prod';
 const DATE = '2026-05-24';
@@ -108,14 +109,14 @@ function makeFixtureWorld({
   };
   const hex = (s) => Buffer.from(s, 'utf8').toString('hex').toUpperCase();
   const xrplTx = {
-    result: {
+    result: anchoredTx({
       Account: txAccount,
       ledger_index: 12345,
       Memos: [
         ...(canonicalRecord ? [{ Memo: { MemoType: hex('treasury-attestation-v1'), MemoData: hex(canonicalRecord) } }] : []),
         { Memo: { MemoType: hex('reserve-verifier-v1'), MemoData: hex(JSON.stringify(memo5)) } },
       ],
-    },
+    }, { txHash: TXHASH, asOfDate: DATE }),
   };
 
   const fetchImpl = async (url, opts) => {
@@ -132,7 +133,7 @@ function makeFixtureWorld({
     try { body = JSON.parse(opts?.body || '{}'); } catch { /* not JSON */ }
     if (body.method === 'gateway_balances') {
       // 1,000 TVV outstanding — comfortably under the ~£3k of seals.
-      return { ok: true, json: async () => ({ result: { obligations: { TVV: '1000' } } }) };
+      return { ok: true, json: async () => xrplAtHeight(body, { TVV: '1000' }) };
     }
     return { ok: true, json: async () => xrplTx };
   };
@@ -155,6 +156,8 @@ beforeEach(() => {
         label: 'TVV-XRPL', chain: 'xrpl', issuer: ISSUER,
         currency: 'TVV', decimals: 2, reserveCurrency: 'GBP',
       }],
+      // VERIFIERFIX2 B6: the one account the fixture world's 'mock' provider seals.
+      reserveAccounts: [{ currency: 'GBP', provider: 'mock', bankAccountId: null }],
     }],
   });
 });
@@ -310,7 +313,7 @@ describe('verify — XRPL memo missing', () => {
   test('FAIL when tx has no Memo 5', async () => {
     const fetchImpl = async (url, opts) => {
       if (opts && opts.method === 'POST') {
-        return { ok: true, json: async () => ({ result: { Memos: [], Account: ISSUER, ledger_index: 1 } }) };
+        return { ok: true, json: async () => ({ result: anchoredTx({ Memos: [], Account: ISSUER, ledger_index: 1 }, { txHash: TXHASH, asOfDate: DATE }) }) };
       }
       throw new Error('unexpected');
     };

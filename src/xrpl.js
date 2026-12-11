@@ -62,6 +62,7 @@ export async function fetchAttestationTx({ txHash, network = 'mainnet', rpcUrl, 
   if (!body.result || body.result.status === 'error') {
     throw new Error(`fetchAttestationTx: XRPL RPC error: ${body.result?.error_message || body.result?.error || 'unknown'}`);
   }
+  checkAnchorOutcome(body.result, txHash);
   const memos = (body.result.Memos || []).map((m) => ({
     type: m.Memo?.MemoType ? hexToUtf8(m.Memo.MemoType) : '',
     data: m.Memo?.MemoData ? hexToUtf8(m.Memo.MemoData) : '',
@@ -82,5 +83,39 @@ export async function fetchAttestationTx({ txHash, network = 'mainnet', rpcUrl, 
     canonicalRecord,
     ledgerIndex: body.result.ledger_index,
     account: body.result.Account,
+    validated: body.result.validated,
+    transactionResult: body.result.meta.TransactionResult,
+    closeTimeMs: closeTimeMsOf(body.result.date),
   };
+}
+
+function coded(code, message) {
+  const err = new Error(`${code}: ${message}`);
+  err.code = code;
+  return err;
+}
+
+/**
+ * VERIFIERFIX2 B4 (REQ-VFIX2-007): the anchor must be in a validated ledger, must be the transaction asked for, and
+ * must have succeeded. A tx a node reports as not (yet) validated proves nothing either way, so it is
+ * XRPL_TX_NOT_VALIDATED (INCONCLUSIVE in verify()); a validated tx that failed (any tec, or no result at all) or an
+ * answer for another hash is evidence against this anchor (FAIL).
+ */
+function checkAnchorOutcome(tx, txHash) {
+  if (tx.validated !== true) {
+    throw coded('XRPL_TX_NOT_VALIDATED', `the node does not report tx ${txHash} as in a validated ledger (validated=${JSON.stringify(tx.validated)}). An unvalidated transaction can still change or vanish, so nothing it carries can be verified yet.`);
+  }
+  if (typeof tx.hash !== 'string' || tx.hash.toUpperCase() !== txHash.toUpperCase()) {
+    throw coded('XRPL_TX_HASH_MISMATCH', `asked for tx ${txHash} but the node answered with tx ${JSON.stringify(tx.hash)}.`);
+  }
+  const outcome = tx.meta && typeof tx.meta === 'object' ? tx.meta.TransactionResult : undefined;
+  if (outcome !== 'tesSUCCESS') {
+    throw coded('XRPL_TX_NOT_SUCCESS', `tx ${txHash} is validated but its result is ${JSON.stringify(outcome)}, not tesSUCCESS. A failed transaction is not a published attestation.`);
+  }
+}
+
+/** XRPL `date` is seconds since the Ripple epoch, 2000-01-01T00:00:00Z (a protocol constant, not policy). */
+const RIPPLE_EPOCH_UNIX_S = 946684800;
+function closeTimeMsOf(date) {
+  return Number.isInteger(date) && date > 0 ? (date + RIPPLE_EPOCH_UNIX_S) * 1000 : null;
 }

@@ -18,7 +18,8 @@
  * Pipeline:
  *
  *   1. fetchAttestationTx(txHash) — pull XRPL tx + decode Memo 5.
- *      Validate tx.Account === xrplIssuerAddress. (F2 fix.)
+ *      Validate tx.Account === xrplIssuerAddress. (F2 fix.) The tx must be
+ *      validated, tesSUCCESS and the hash asked for (0.8.2, B4).
  *   1b. parseCanonicalRecord (v0.6.0) — consume Memo 1, the canonical
  *      attestation record in the same tx. It names the CELL this tx
  *      attests and the verdict the producer published; the supply stage
@@ -27,17 +28,20 @@
  *      as the whole cell. The record's claimed figures are NEVER inputs
  *      to the PASS/FAIL comparison — re-derivation stays independent.
  *   2. fetchAndValidateWitness — pull witness JSON, validate SHA-256
- *      + claimed Merkle root + schema.
+ *      + claimed Merkle root + schema. Its asOfDate must be within the
+ *      policy window of the anchor's ledger close time (0.8.2, B2).
  *   3. fetchJwks(bankServiceUrl) — pull bank-service JWKS. Validate
  *      that the kid in seal.publicKeyId matches the tenant's
  *      kidPattern. (F1 fix.)
  *   4. verifySealSignatures — ECDSA-verify each seal.
  *   5. computeMerkleRoot — rebuild root from leaves; compare to
- *      witness's claimed root.
+ *      witness's claimed root. Every seal's signed tenantId must be the
+ *      pinned tenant (0.8.2, B5).
  *   6. On-chain supply comparison, per currency cell (v0.5.0 — the
  *      issuer is a protected cell company; each cell holds one fiat
  *      currency and is legally segregated, so every cell is verified
- *      against ONLY its own currency's bank reserves).
+ *      against ONLY its own currency's bank reserves). Read at the anchor
+ *      height, pinned reserve accounts only (0.8.2, B1 B3 B6).
  *
  * Returns a structured PASS / FAIL / INCONCLUSIVE with per-stage diff.
  * INCONCLUSIVE (v0.5.0) means at least one check could not be performed
@@ -52,34 +56,11 @@ import { fetchAndValidateWitness } from './witness.js';
 import { mlDsaSupported } from './sigverify.js';
 import { verifySealStages } from './sealStages.js';
 import { lookupTenant, selectBankService } from './tenantRegistry.js';
-import {
-  parseCanonicalRecord,
-  bindRecordToCell,
-  resolveCellCurrency,
-} from './attestationRecord.js';
+import { parseCanonicalRecord } from './attestationRecord.js';
 import { gradePublishedVerdict, gradeSurplusClaim } from './publishedVerdict.js';
-import {
-  getEthereumErc20TotalSupply,
-  getXrplIssuedSupply,
-  sumBankReservesDetailed,
-  compareReservesVsSupply,
-  decimalStringToMinorUnits,
-} from './onchain.js';
-
-/**
- * A check that could not be PERFORMED because of how this verifier was
- * configured or invoked — a missing --eth-rpc-url, a registry precision that
- * cannot represent the ledger's value. Distinct from a check that RAN and
- * failed. The former is INCONCLUSIVE, the latter FAIL; conflating them is how
- * "the reserve is short" and "the tool is misconfigured" become the same
- * output, and the whole point of this tool is that those are different claims.
- */
-class CellConfigError extends Error {
-  constructor(message) {
-    super(message);
-    this.name = 'CellConfigError';
-  }
-}
+import { runSupplyStage } from './supply/supplyStage.js';
+import { checkAnchorFreshness } from './anchor/anchorFreshness.js';
+import { checkSealTenants } from './seals/sealTenant.js';
 
 export async function verify({
   txHash,
@@ -135,6 +116,8 @@ export async function verify({
       // back-compat-maps the old single `token` to a 1-element array
       // so reads here always see an array.
       tokens: Array.isArray(t.tokens) ? t.tokens : [],
+      // VERIFIERFIX2 B6 — the bank accounts whose balance seals count as reserve (null = none pinned).
+      reserveAccounts: t.reserveAccounts,
     };
     // A pinned entry with no publishing account has no F2 trust root at all.
     // Fail loudly on the registry defect rather than letting the comparison
@@ -176,6 +159,7 @@ export async function verify({
       // INCONCLUSIVE — an override can never reach PASS.
       bipcircleTenantId: null,
       tokens: [],
+      reserveAccounts: null,
     };
     result.mode = 'unsafe-override';
     result.stages.registry = { ok: true, source: 'unsafe-override', tokenCount: 0 };
@@ -198,11 +182,16 @@ export async function verify({
       txHash,
       ledgerIndex: txResult.ledgerIndex,
       account: txResult.account,
+      validated: txResult.validated,
+      transactionResult: txResult.transactionResult,
+      closeTime: Number.isFinite(txResult.closeTimeMs) ? new Date(txResult.closeTimeMs).toISOString() : null,
       memo: txResult.verifierMemo,
     };
   } catch (err) {
-    result.failures.push({ stage: 'xrpl', reason: err.message });
-    result.verdict = 'FAIL';
+    // VERIFIERFIX2 B4: a tx not (yet) in a validated ledger proves nothing either way — INCONCLUSIVE, and stop.
+    const unvalidated = err.code === 'XRPL_TX_NOT_VALIDATED';
+    result[unvalidated ? 'inconclusive' : 'failures'].push({ stage: 'xrpl', reason: err.message });
+    result.verdict = unvalidated ? 'INCONCLUSIVE' : 'FAIL';
     return result;
   }
 
@@ -343,6 +332,9 @@ export async function verify({
     });
   }
 
+  // VERIFIERFIX2 B2 — the witness date against the anchor's ledger close time (anchorFreshness.js).
+  checkAnchorFreshness(result, { asOfDate: witness.asOfDate, closeTimeMs: txResult.closeTimeMs });
+
   // v0.7.1 — no key named in Memo 5 and several deployments pinned: every
   // seal must name a key of ONE pinned deployment.
   if (!bankService) {
@@ -367,267 +359,14 @@ export async function verify({
     result.verdict = 'FAIL';
     return result;
   }
+  // VERIFIERFIX2 B5 — every seal's signed tenantId, after its signature was checked (sealTenant.js).
+  checkSealTenants(result, witness.seals, trustRoots.bipcircleTenantId);
 
-  // Stage 6: on-chain supply comparison — PER CURRENCY CELL (v0.5.0),
-  // SCOPED to the cell the transaction's own record names (v0.6.0).
-  //
-  // The issuer is a protected cell company. Each cell holds ONE fiat currency
-  // and is legally segregated: cell A's surplus can never cover cell B's
-  // shortfall — that segregation is the point of the structure, and checking
-  // it is why this tool exists. Tokens are therefore grouped by their cell
-  // currency (resolveCellCurrency) and a cell is verified against ONLY
-  // its own currency's bank reserves. Pre-0.5.0 releases summed all tokens'
-  // supplies into one pot and compared it against one currency's reserves —
-  // a EUR surplus could silently pay for a GBP shortfall.
-  //
-  // v0.6.0 scoping: when Memo 1 binds this transaction to a cell, ONLY that
-  // cell is verified and the verdict speaks for that cell alone — a GBP-cell
-  // tx and an EUR-cell tx now answer their own questions instead of both
-  // being driven by whichever cell the registry lists first. When the record
-  // is missing/unusable, every registry cell is verified (more checks, but
-  // an unbound verdict — INCONCLUSIVE at best, and a shortfall anywhere
-  // still FAILs).
-  //
-  // The verdict can never become PASS through absence:
-  //   - --skip-onchain            → INCONCLUSIVE, never PASS
-  //   - zero tokens configured    → INCONCLUSIVE (registry gap ≠ verified)
-  //   - unsafe-override mode      → INCONCLUSIVE (no pinned token config)
-  //   - unresolvable cell currency→ INCONCLUSIVE (token can't vanish silently)
-  //   - named cell not in registry→ INCONCLUSIVE (can't verify the named claim)
-  // A genuine reserve shortfall in a VERIFIED cell → FAIL.
-  if (skipOnChainSupply) {
-    result.stages.supply = { ok: null, skipped: true, reason: 'skipped by flag (--skip-onchain)' };
-    result.inconclusive.push({
-      stage: 'supply',
-      reason: 'SUPPLY_CHECK_SKIPPED: the on-chain supply vs bank-reserve comparison was skipped (--skip-onchain). Reserve backing was NOT verified, so the verdict cannot be PASS.',
-    });
-  } else if (trustRoots.tokens.length === 0) {
-    result.stages.supply = {
-      ok: null,
-      skipped: true,
-      reason: result.mode === 'unsafe-override'
-        ? 'unsafe-override mode has no pinned token config'
-        : 'no tokens configured for this tenant in the pinned registry',
-    };
-    result.inconclusive.push({
-      stage: 'supply',
-      reason: 'SUPPLY_CHECK_NOT_RUN: no token configuration was available, so the reserve backing of the on-chain supply was NOT verified. A missing registry entry must not read as a verified reserve.',
-    });
-  } else {
-    // Group tokens into currency cells. A token whose cell currency cannot
-    // be resolved is surfaced as INCONCLUSIVE — it must not be silently
-    // dropped from the liability, and it must not be guessed into a cell.
-    const cellsByCurrency = new Map();
-    for (const tok of trustRoots.tokens) {
-      const cellCurrency = resolveCellCurrency(tok);
-      if (!cellCurrency) {
-        result.inconclusive.push({
-          stage: 'supply',
-          reason: `CELL_CURRENCY_UNRESOLVED: token '${tok.label || `${tok.currency}-${tok.chain}`}' has no reserveCurrency (and no legacy fiat fallback), so its liability could not be assigned to a currency cell and was NOT verified.`,
-        });
-        continue;
-      }
-      if (!cellsByCurrency.has(cellCurrency)) cellsByCurrency.set(cellCurrency, []);
-      cellsByCurrency.get(cellCurrency).push(tok);
-    }
-
-    // v0.6.0 — bind the record to the cell it names and scope the check.
-    // NOTE: tokens with an unresolvable cell currency were flagged
-    // INCONCLUSIVE above and stay flagged even when the run is scoped — an
-    // unassignable token cannot be proven to be OUTSIDE the named cell, so
-    // its absence from the check must keep the verdict from reaching PASS.
-    let scopedCell = null;
-    if (record) {
-      const bind = bindRecordToCell(record, trustRoots.tokens);
-      if (bind.ok) {
-        const cellKey = [...cellsByCurrency.keys()]
-          .find((k) => k.toUpperCase() === bind.cellCurrency.toUpperCase());
-        if (cellKey === undefined) {
-          result.inconclusive.push({
-            stage: 'supply',
-            reason: `NAMED_CELL_NOT_IN_REGISTRY: the transaction attests the ${bind.cellCurrency} cell, but this verifier's pinned registry holds no tokens for that cell — the named claim cannot be verified. Upgrade @lazyjackorg/bipcircle-verifier. Every registry cell was checked instead; the verdict cannot be PASS.`,
-          });
-        } else {
-          scopedCell = cellKey;
-        }
-      } else if (bind.code === 'CELL_BINDING_MISMATCH') {
-        // Producer record and pinned registry disagree about a legally
-        // segregated boundary — loud FAIL, never a silent re-scope. All
-        // cells are still verified for information.
-        result.failures.push({ stage: 'supply', reason: `CELL_BINDING_MISMATCH: ${bind.reason}` });
-      } else if (bind.code !== 'CELL_CURRENCY_UNRESOLVED') {
-        // CELL_CURRENCY_UNRESOLVED is already flagged per-token above;
-        // re-pushing it here would duplicate the same inconclusive entry.
-        result.inconclusive.push({
-          stage: 'supply',
-          reason: `${bind.code}: ${bind.reason} — every registry cell was checked instead; the verdict cannot be PASS.`,
-        });
-      }
-    }
-    const cellEntries = scopedCell !== null
-      ? [[scopedCell, cellsByCurrency.get(scopedCell)]]
-      : [...cellsByCurrency];
-
-    const cells = [];
-    for (const [cellCurrency, cellTokens] of cellEntries) {
-      try {
-        const badDecimals = cellTokens.find(
-          (t) => !Number.isInteger(t.decimals) || t.decimals < 0 || t.decimals > 18,
-        );
-        if (badDecimals) {
-          result.inconclusive.push({
-            stage: 'supply',
-            reason: `CELL_CONFIG_INVALID[${cellCurrency}]: token '${badDecimals.label || badDecimals.contract || badDecimals.issuer}' has invalid decimals (${JSON.stringify(badDecimals.decimals)}); the ${cellCurrency} cell was NOT verified.`,
-          });
-          continue;
-        }
-        // Cell decimals = the max across the cell's tokens, so every rebase
-        // multiplies UP (exponent >= 0). Pre-0.5.0 used the first ethereum
-        // token's decimals as the base, which threw RangeError (negative
-        // BigInt exponent) whenever the base had fewer decimals than a
-        // sibling token.
-        const cellDecimals = Math.max(...cellTokens.map((t) => t.decimals));
-
-        // POR-RESERVE-DOUBLECOUNT-01 + POR-SEAL-FRESHNESS-01 gates unchanged;
-        // the currency filter is now ALWAYS a non-empty cell currency, so a
-        // missing registry field can no longer switch the filter off.
-        const reserves = sumBankReservesDetailed(witness.seals, cellDecimals, cellCurrency, {
-          asOfDate: witness.asOfDate,
-          maxSealAgeHours: 48,
-          expectedEndpoint: '/v1/balance',
-        });
-
-        const perToken = [];
-        let cellSupplyMinor = 0n;
-        for (const tok of cellTokens) {
-          let supplyMinor;
-          if (tok.chain === 'ethereum') {
-            if (!ethRpcUrl) {
-              throw new CellConfigError(
-                `ETH_RPC_URL_NOT_SUPPLIED: token '${tok.label || tok.contract}' is on an EVM chain, so reading its `
-                + `totalSupply() needs an Ethereum JSON-RPC endpoint and none was given. Re-run with `
-                + `--eth-rpc-url <url>. The ${cellCurrency} cell was NOT verified.`,
-              );
-            }
-            supplyMinor = await getEthereumErc20TotalSupply({
-              rpcUrl: ethRpcUrl,
-              contractAddress: tok.contract,
-              fetchImpl,
-            });
-          } else if (tok.chain === 'xrpl') {
-            const xrplRpc = rpcUrl || (network === 'mainnet'
-              ? 'https://s1.ripple.com:51234/'
-              : 'https://s.altnet.rippletest.net:51234/');
-            const supplyStr = await getXrplIssuedSupply({
-              rpcUrl: xrplRpc,
-              issuerAddress: tok.issuer,
-              currencyCode: tok.currency,
-              fetchImpl,
-            });
-            // An XRPL issued currency has no on-ledger decimals field: the
-            // ledger returns a decimal string and the registry pins the
-            // precision. If the ledger carries MORE fractional digits than
-            // the pin allows, the supply cannot be converted exactly — that
-            // is a defect in this verifier's registry, not evidence that the
-            // reserve is short, and must not be reported as a shortfall.
-            try {
-              supplyMinor = decimalStringToMinorUnits(supplyStr, tok.decimals);
-            } catch (convErr) {
-              throw new CellConfigError(
-                `XRPL_SUPPLY_PRECISION_UNPINNED: the ledger reports ${tok.currency} obligations of '${supplyStr}' for `
-                + `issuer ${tok.issuer}, which carries more fractional precision than the registry's pinned `
-                + `decimals=${tok.decimals} for token '${tok.label || tok.currency}'. The supply could not be converted `
-                + `exactly, so the ${cellCurrency} cell was NOT verified. Raise decimals for this token in `
-                + `src/tenants.json and cut a release. (${convErr.message})`,
-              );
-            }
-          } else {
-            throw new Error(`unknown chain '${tok.chain}' in tenant registry`);
-          }
-          // Rebase to the cell decimals — exponent is provably >= 0.
-          const rebased = tok.decimals === cellDecimals
-            ? supplyMinor
-            : supplyMinor * (10n ** BigInt(cellDecimals - tok.decimals));
-          perToken.push({
-            label: tok.label || `${tok.currency}-${tok.chain}`,
-            chain: tok.chain,
-            currency: tok.currency,
-            cellCurrency,
-            decimals: tok.decimals,
-            issuer: tok.issuer ?? null,     // XRPL issuer account (its obligations = the on-ledger balance)
-            contract: tok.contract ?? null, // ETH token contract
-            supplyMinor: supplyMinor.toString(),
-            rebasedToCellMinor: rebased.toString(),
-          });
-          cellSupplyMinor += rebased;
-        }
-
-        // Tolerance is a CELL property and never crosses a cell boundary.
-        // Declared per-token values are interpreted at the declaring token's
-        // decimals, rebased to the cell decimals; if several tokens in one
-        // cell declare different values the STRICTEST (smallest) wins — a
-        // registry mistake must never widen the tolerance.
-        const declaredTolerances = cellTokens
-          .filter((t) => t.toleranceMinorUnits !== undefined && t.toleranceMinorUnits !== null)
-          .map((t) => BigInt(t.toleranceMinorUnits) * (10n ** BigInt(cellDecimals - t.decimals)));
-        const tolerance = declaredTolerances.length > 0
-          ? declaredTolerances.reduce((a, b) => (b < a ? b : a))
-          : 0n;
-
-        const cmp = compareReservesVsSupply({
-          reservesMinorUnits: reserves.totalMinorUnits,
-          onChainSupplyMinorUnits: cellSupplyMinor,
-          toleranceMinorUnits: tolerance,
-        });
-        cells.push({
-          currency: cellCurrency,
-          decimals: cellDecimals,
-          ok: cmp.ok,
-          ...cmp,
-          toleranceMinorUnits: tolerance.toString(),
-          reserveAccountCount: reserves.accountCount,
-          reserveSealCount: reserves.matchedSealCount,
-          perToken,
-        });
-        if (!cmp.ok) {
-          const noEvidence = reserves.accountCount === 0
-            ? ' No balance seal for this currency appears in the witness — either a genuine zero reserve or missing evidence; both must FAIL.'
-            : '';
-          result.failures.push({
-            stage: 'supply',
-            reason: `RESERVE_SHORTFALL[${cellCurrency}]: reserves=${cmp.reservesMinorUnits} < on-chain supply=${cmp.onChainSupplyMinorUnits} for the ${cellCurrency} cell (shortfall=${cmp.shortfallMinorUnits} minor units at ${cellDecimals}dp). Cells are legally segregated — no other currency's surplus can cover this.${noEvidence}`,
-          });
-        }
-      } catch (err) {
-        // A CellConfigError means THIS TOOL could not perform the check —
-        // a flag the user did not pass, a precision this registry did not
-        // pin. That is not evidence about the reserve, and reporting it as a
-        // FAIL would put "the reserve is short" and "you forgot an argument"
-        // in the same bucket, which is exactly the confusion a reserve
-        // verifier cannot afford. It is INCONCLUSIVE: still never PASS,
-        // still a non-zero exit, but honestly attributed.
-        if (err instanceof CellConfigError) {
-          result.inconclusive.push({ stage: 'supply', reason: `[cell ${cellCurrency}] ${err.message}` });
-        } else {
-          result.failures.push({ stage: 'supply', reason: `[cell ${cellCurrency}] ${err.message}` });
-        }
-      }
-    }
-
-    const anyCellFailed = result.failures.some((f) => f.stage === 'supply');
-    const anyCellInconclusive = result.inconclusive.some((f) => f.stage === 'supply');
-    result.stages.supply = {
-      ok: anyCellFailed ? false : (anyCellInconclusive ? null : true),
-      cellCount: cells.length,
-      tokenCount: trustRoots.tokens.length,
-      // v0.6.0 — non-null when the check was scoped to the cell the
-      // transaction's record names; the verdict then speaks for that cell
-      // alone. null = unscoped run over every registry cell.
-      verifiedCell: scopedCell,
-      reportClass: record ? record.reportClass : null,
-      cells,
-    };
-  }
+  // Stage 6: on-chain supply vs signed bank reserve, per currency cell, read at the anchor height (supplyStage.js).
+  await runSupplyStage({
+    result, trustRoots, record, witness, skipOnChainSupply, network, rpcUrl, ethRpcUrl, fetchImpl,
+    anchor: { ledgerIndex: txResult.ledgerIndex, closeTimeMs: txResult.closeTimeMs },
+  });
 
   gradeSurplusClaim(result, record);
 

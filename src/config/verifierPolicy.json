@@ -1,0 +1,17 @@
+{
+  "_note": "Time windows and search limits for verify() (VERIFIERFIX2, D-NEW-VERIFIERFIX2, 11 Dec 2026). Checked against verifierPolicy.schema.json when src/config/policy.js loads; a bad value stops the process. These are the verifier's own rules, shipped in its release, never a CLI argument. A change here is a reviewed release.",
+  "schemaVersion": 1,
+  "anchorFreshness": {
+    "_note": "REQ-VFIX2-001 (finding B2). The witness asOfDate (start of that UTC day) must be within this many hours of the anchor transaction's close time on the ledger, either side. Outside it the verdict is INCONCLUSIVE.",
+    "maxAsOfDistanceHours": 48
+  },
+  "sealFreshness": {
+    "_note": "POR-SEAL-FRESHNESS-01 and REQ-VFIX2-002. Each summed balance seal's SIGNED time (payload.asOf, else payload.signedAt) must be within this many hours of the witness asOfDate, and the seal must come from this bank service endpoint.",
+    "maxSealAgeHours": 48,
+    "balanceEndpoint": "/v1/balance"
+  },
+  "ethBlockSearch": {
+    "_note": "REQ-VFIX2-003 (finding B1). Most block reads the search for the last Ethereum block at or before the anchor close time may make before it gives up (INCONCLUSIVE). Bisection needs about 25 on a chain of 20 million blocks.",
+    "maxSteps": 64
+  }
+}

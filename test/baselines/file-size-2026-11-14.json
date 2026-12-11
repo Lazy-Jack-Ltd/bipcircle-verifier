@@ -1,17 +1,4 @@
 {
-  "_note": "File size ratchet baseline, 14 Nov 2026. Every tracked source file over 400 lines is listed at its measured size (content.split('\\n').length). A ceiling may only fall: when a file shrinks, re-pin it down here (or delete the entry once it is 400 lines or fewer) and lower the totals in the ratchet test. Never raise a maxLoc. Roots and thresholds are in file-size-config.json.",
-  "grandfathered": {
-    "src/index.js": {
-      "grandfathered": true,
-      "maxLoc": 645,
-      "measuredAt": "2026-12-10",
-      "reason": "GRANDFATHERED at 645 lines"
-    },
-    "test/registryIdentity.test.js": {
-      "grandfathered": true,
-      "maxLoc": 420,
-      "measuredAt": "2026-11-14",
-      "reason": "GRANDFATHERED at 420 lines"
-    }
-  }
+  "_note": "File size ratchet baseline, 14 Nov 2026. Every tracked source file over 400 lines is listed at its measured size (content.split('\\n').length). A ceiling may only fall: when a file shrinks, re-pin it down here (or delete the entry once it is 400 lines or fewer) and lower the totals in the ratchet test. Never raise a maxLoc. Roots and thresholds are in file-size-config.json. 11 Dec 2026 (VERIFIERFIX2): both entries deleted. src/index.js fell from 645 to 380 lines when the supply stage moved to src/supply/supplyStage.js, and test/registryIdentity.test.js fell from 420 to 308 when its evidence world moved to test/support/registryIdentityWorld.js. No file is over 400 lines now.",
+  "grandfathered": {}
 }

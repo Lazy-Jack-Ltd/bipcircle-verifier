@@ -66,6 +66,14 @@ export function formatMinor(minorStr, decimals = 0, currency = '') {
 }
 
 /** Render a verify() result as the CLI's human-readable report. */
+/** VERIFIERFIX2 B1: where the supply was read, so a reader can re-run the same reads at the same heights. */
+function describeHeight(h) {
+  const parts = [];
+  if (h.xrplLedgerIndex != null) parts.push(`XRPL ledger ${h.xrplLedgerIndex}`);
+  if (h.ethBlock != null) parts.push(`Ethereum block ${h.ethBlock}`);
+  return `${parts.join(', ') || 'no height'} (anchor closed ${h.closeTime || 'at an unknown time'})`;
+}
+
 export function renderHuman(result, { network = 'mainnet', txHash } = {}) {
   const L = [''];
   // v0.6.0 — when the check was scoped to the cell the transaction's own
@@ -135,6 +143,7 @@ export function renderHuman(result, { network = 'mainnet', txHash } = {}) {
     // total is exactly the netting this verifier exists to refuse.
     L.push('');
     L.push(`  TREASURY — bank reserves vs on-chain supply, per currency cell (${s.cellCount} cell${s.cellCount === 1 ? '' : 's'}, ${s.tokenCount} token${s.tokenCount === 1 ? '' : 's'}):`);
+    if (s.atHeight) L.push(`    supply read at the anchor: ${describeHeight(s.atHeight)}`);
     for (const c of s.cells) {
       const dec = c.decimals ?? 0;
       const cur = c.currency || '';

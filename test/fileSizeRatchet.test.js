@@ -27,10 +27,10 @@ const ROOT = resolve(HERE, '..');
 const CONFIG_PATH = join(HERE, 'baselines', 'file-size-config.json');
 const BASELINE_PATH = join(HERE, 'baselines', 'file-size-2026-11-14.json');
 
-const BASELINE_FILES_OVER_400 = 2;
+const BASELINE_FILES_OVER_400 = 0;
 const BASELINE_FILES_OVER_800 = 0;
-const BASELINE_LOC_MAX = 645;
-const MAX_TOTAL_PINNED_LOC = 1065;
+const BASELINE_LOC_MAX = 388;
+const MAX_TOTAL_PINNED_LOC = 0;
 const WARN_LOC_CEILING = 400;
 const HARD_LOC_CEILING = 800;
 const REQUIRED_ROOTS = ['src/', 'test/', 'bin/'];

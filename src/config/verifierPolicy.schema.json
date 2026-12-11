@@ -1,0 +1,34 @@
+{
+  "_note": "Closed schema for verifierPolicy.json, read by src/config/policy.js (a small checker for the subset used here: object, integer, string, const, minimum, maximum, minLength, required, additionalProperties false). Keys starting with _ are notes and are allowed everywhere.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "anchorFreshness", "sealFreshness", "ethBlockSearch"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "anchorFreshness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxAsOfDistanceHours"],
+      "properties": {
+        "maxAsOfDistanceHours": { "type": "integer", "minimum": 1, "maximum": 168 }
+      }
+    },
+    "sealFreshness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxSealAgeHours", "balanceEndpoint"],
+      "properties": {
+        "maxSealAgeHours": { "type": "integer", "minimum": 1, "maximum": 168 },
+        "balanceEndpoint": { "type": "string", "minLength": 1 }
+      }
+    },
+    "ethBlockSearch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxSteps"],
+      "properties": {
+        "maxSteps": { "type": "integer", "minimum": 8, "maximum": 256 }
+      }
+    }
+  }
+}

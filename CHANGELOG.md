@@ -7,7 +7,20 @@ All notable changes to `@lazyjackorg/bipcircle-verifier`.
 > never published, so no third party has ever run them. 0.7.0 is therefore the first
 > release to carry the 0.5.0 and 0.6.0 work, and the notes for all three are below.
 
-## [Unreleased]
+## [Unreleased] — to be released as 0.8.2 (not published)
+
+**The reserve is judged at the anchor (VERIFIERFIX2, D-NEW-VERIFIERFIX2).** Six findings of the 11 December independent check, each with a test that failed first on the real 9 December anchors or a fully shaped synthetic world.
+
+- **Supply at the anchor height (B1, REQ-VFIX2-003).** XRPL obligations are read at the attestation transaction's own `ledger_index`, never `validated`; ERC-20 `totalSupply()` is read at the last Ethereum block whose timestamp is at or before the anchor's close time (`src/supply/ethBlockAtTime.js`, bounded by `ethBlockSearch.maxSteps`), never `latest`. A node that cannot serve that height, answers for another ledger, or answers from an unvalidated ledger gives `SUPPLY_HEIGHT_UNAVAILABLE` (INCONCLUSIVE). `--eth-rpc-url` must now hold the anchor block's state (an archive node for older anchors).
+- **Witness date against the anchor close time (B2, REQ-VFIX2-001).** The witness `asOfDate` must be within `anchorFreshness.maxAsOfDistanceHours` (48) of the transaction's ledger close time, else `ANCHOR_ASOF_OUT_OF_WINDOW`; a transaction with no close time is `ANCHOR_CLOSE_TIME_MISSING`. Both INCONCLUSIVE.
+- **Signed times only (B2, REQ-VFIX2-002).** Seal freshness and the latest-read choice use `asOf`, else `signedAt`, from inside the signed canonical bytes. The unsigned envelope `signedAt` is no longer read.
+- **Signed tenant in every seal (B5, REQ-VFIX2-004).** Each seal's signed `tenantId` must equal the pinned `bipcircleTenantId`, else `SEAL_TENANT_MISMATCH` (FAIL). The unsigned witness `tenantId` is still checked as before.
+- **No reserve evidence is never PASS (B3, REQ-VFIX2-005).** A cell with no balance seal from a pinned account adds `NO_RESERVE_EVIDENCE[<cell>]` (INCONCLUSIVE; still FAIL when the supply is above zero).
+- **Pinned reserve accounts (B6, REQ-VFIX2-006).** `src/tenants.json` schema **v6**: `reserveAccounts[]` per tenant (`currency`, `provider`, `bankAccountId` or `null` for the provider's one unreferenced account). Only pinned accounts are summed; others are reported as `unpinnedSealCount`. A tenant with no pin for a cell is `RESERVE_ACCOUNTS_UNPINNED` (INCONCLUSIVE). The loader refuses unknown fields, duplicates and a provider pinned both with and without ids. `tvvin-sandbox` pins `starling-sandbox` GBP, the source of its real seals.
+- **Validated, successful anchor (B4, REQ-VFIX2-007).** The transaction must be `validated: true` (else `XRPL_TX_NOT_VALIDATED`, INCONCLUSIVE), `meta.TransactionResult` `tesSUCCESS` (else `XRPL_TX_NOT_SUCCESS`, FAIL) and the hash asked for (else `XRPL_TX_HASH_MISMATCH`, FAIL).
+- **Policy config (REQ-VFIX2-008).** `src/config/verifierPolicy.json` with a closed schema and a `.meta.json`, checked when the module loads; the literals 48 and `/v1/balance` left `index.js`.
+- Stage 6 moved from `src/index.js` to `src/supply/supplyStage.js`; `index.js` fell from 645 to 380 lines and `test/registryIdentity.test.js` from 420 to 308 (its world moved to `test/support/`, a proven pure move). Both size pins are deleted and the ratchet constants lowered.
+- `test/fixtures/realAnchors20261209.json` gains 31 real public answers recorded on 11 December (the at-height reads); its six earlier answers are byte for byte unchanged. New protocol notes: `PROTOCOL.md`.
 
 **A disclosed reserve surplus (`over_reserved`) is now PASS with a note, not INCONCLUSIVE** (BIPCircle decisions D-183 and D-694, which 0.8.x did not implement).
 

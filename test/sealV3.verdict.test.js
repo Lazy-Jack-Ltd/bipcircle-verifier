@@ -12,6 +12,7 @@ import { buildCanonicalInput } from '../src/canonical.js';
 import { computeMerkleRootForVersion, leafDigest } from '../src/merkle.js';
 import { verify } from '../src/index.js';
 import { mlDsaSupported } from '../src/sigverify.js';
+import { anchoredTx, xrplAtHeight } from './support/anchorShape.js';
 import {
   _setForTests as setRegistryForTests,
   _resetForTests as resetRegistry,
@@ -54,6 +55,7 @@ function pin() {
       tenantId: TENANT, bipcircleTenantId: TENANT, xrplPublishingAccount: PUBLISHER,
       bankServices: [{ label: 'sandbox', bankServiceUrl: BANK_URL, kidPattern }],
       tokens: [TOKEN],
+      reserveAccounts: [{ currency: 'GBP', provider: 'starling', bankAccountId: null }], // VERIFIERFIX2 B6
     }],
   });
 }
@@ -109,13 +111,13 @@ function world({ extraKeys = [], badEs = false } = {}) {
   const record = `v1|${DATE}|xrpl-testnet|gbp.${TOKEN_ISSUER}|GBP|balanced|1000.00|1000.00|null|null|${DATE}_${TENANT}_xrpl-testnet_gbp.${TOKEN_ISSUER}`;
   const hex = (s) => Buffer.from(s, 'utf8').toString('hex').toUpperCase();
   const xrplTx = {
-    result: {
+    result: anchoredTx({
       Account: PUBLISHER, ledger_index: 1,
       Memos: [
         { Memo: { MemoType: hex('treasury-attestation-v1'), MemoData: hex(record) } },
         { Memo: { MemoType: hex('reserve-verifier-v1'), MemoData: hex(JSON.stringify(memo5)) } },
       ],
-    },
+    }, { txHash: TXHASH, asOfDate: DATE }),
   };
   const ecJwk = { ...ec.publicKey.export({ format: 'jwk' }), use: 'sig', alg: 'ES256', kid: KID_HSM };
   const keys = [ecJwk, { kty: 'AKP', alg: 'ML-DSA-65', pub: pubB64u, use: 'sig', kid: KID_PQ }, ...extraKeys];
@@ -130,7 +132,7 @@ function world({ extraKeys = [], badEs = false } = {}) {
     let body = {};
     try { body = JSON.parse(opts?.body || '{}'); } catch { /* not JSON */ }
     if (body.method === 'gateway_balances') {
-      return { ok: true, json: async () => ({ result: { obligations: { TVV: '1000' } } }) };
+      return { ok: true, json: async () => xrplAtHeight(body, { TVV: '1000' }) };
     }
     return { ok: true, json: async () => xrplTx };
   };

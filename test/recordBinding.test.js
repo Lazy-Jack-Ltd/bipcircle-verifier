@@ -27,6 +27,7 @@ import { computeMerkleRootForVersion, leafDigest } from '../src/merkle.js';
 import { verify } from '../src/index.js';
 import { parseCanonicalRecord, bindRecordToCell, SUPPORTED_CANONICAL_RECORD_VERSIONS } from '../src/attestationRecord.js';
 import { _setForTests as setRegistryForTests, _resetForTests as resetRegistry } from '../src/tenantRegistry.js';
+import { anchoredTx, ethBlockAnswer } from './support/anchorShape.js';
 
 const TENANT = 'tvvin-binding';
 const DATE = '2026-07-30';
@@ -92,7 +93,7 @@ function makeWorld({ canonicalRecord = null, gbpReserve = '500000.00' } = {}) {
     ...(canonicalRecord ? [{ Memo: { MemoType: hex('treasury-attestation-v1'), MemoData: hex(canonicalRecord) } }] : []),
     { Memo: { MemoType: hex('reserve-verifier-v1'), MemoData: hex(JSON.stringify(memo5)) } },
   ];
-  const xrplTx = { result: { Account: ISSUER, ledger_index: 12345, Memos: memos } };
+  const xrplTx = { result: anchoredTx({ Account: ISSUER, ledger_index: 12345, Memos: memos }, { txHash: TXHASH, asOfDate: DATE }) };
   const ethSupplies = { [GBP_CONTRACT]: 100000000n, [EUR_CONTRACT]: 10000n }; // 2dp
 
   const fetchImpl = async (url, opts) => {
@@ -105,6 +106,9 @@ function makeWorld({ canonicalRecord = null, gbpReserve = '500000.00' } = {}) {
     }
     let body = {};
     try { body = JSON.parse(opts?.body || '{}'); } catch { /* not JSON */ }
+    if (body.method === 'eth_getBlockByNumber') {
+      return { ok: true, json: async () => ethBlockAnswer(body, DATE) };
+    }
     if (body.method === 'eth_call') {
       const to = body.params?.[0]?.to?.toLowerCase();
       return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result: `0x${(ethSupplies[to] ?? 0n).toString(16)}` }) };
@@ -114,11 +118,17 @@ function makeWorld({ canonicalRecord = null, gbpReserve = '500000.00' } = {}) {
   return { fetchImpl };
 }
 
+// VERIFIERFIX2 B6: the ClearBank account per currency that the world's seals come from.
+const RESERVE_ACCOUNTS = [
+  { currency: 'GBP', provider: 'clearbank', bankAccountId: null },
+  { currency: 'EUR', provider: 'clearbank', bankAccountId: null },
+];
+
 const run = (world, extra = {}) => verify({ txHash: TXHASH, tenantId: TENANT, fetchImpl: world.fetchImpl, ethRpcUrl: ETH_RPC, ...extra });
 
 beforeEach(() => {
   resetRegistry();
-  setRegistryForTests({ tenants: [{ tenantId: TENANT, bankServiceUrl: BANK_URL, xrplIssuerAddress: ISSUER, kidPattern: KID_PATTERN, tokens: TOKENS }] });
+  setRegistryForTests({ tenants: [{ tenantId: TENANT, bankServiceUrl: BANK_URL, xrplIssuerAddress: ISSUER, kidPattern: KID_PATTERN, tokens: TOKENS, reserveAccounts: RESERVE_ACCOUNTS }] });
 });
 
 describe('finding 12.1 — the verdict is bound to the cell the transaction names', () => {

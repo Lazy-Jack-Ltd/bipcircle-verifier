@@ -20,6 +20,7 @@ import { computeMerkleRootForVersion, leafDigest } from '../src/merkle.js';
 import { verify } from '../src/index.js';
 import { sumBankReservesDetailed } from '../src/onchain.js';
 import { _setForTests as setRegistryForTests, _resetForTests as resetRegistry } from '../src/tenantRegistry.js';
+import { anchoredTx, xrplAtHeight, ethBlockAnswer } from './support/anchorShape.js';
 
 const TENANT = 'tvvin-cells';
 const DATE = '2026-07-29';
@@ -84,7 +85,7 @@ function makeWorld({ sealSpecs, ethSupplies = {}, xrplObligations = {}, protocol
     ...(canonicalRecord ? [{ Memo: { MemoType: hex('treasury-attestation-v1'), MemoData: hex(canonicalRecord) } }] : []),
     { Memo: { MemoType: hex('reserve-verifier-v1'), MemoData: hex(JSON.stringify(memo5)) } },
   ];
-  const xrplTx = { result: { Account: ISSUER, ledger_index: 12345, Memos: memos } };
+  const xrplTx = { result: anchoredTx({ Account: ISSUER, ledger_index: 12345, Memos: memos }, { txHash: TXHASH, asOfDate: DATE }) };
 
   const fetchImpl = async (url, opts) => {
     if (typeof url === 'string' && url.includes('.well-known/bank-service-keys')) {
@@ -96,22 +97,36 @@ function makeWorld({ sealSpecs, ethSupplies = {}, xrplObligations = {}, protocol
     }
     let body = {};
     try { body = JSON.parse(opts?.body || '{}'); } catch { /* not JSON */ }
+    if (body.method === 'eth_getBlockByNumber') {
+      return { ok: true, json: async () => ethBlockAnswer(body, DATE) };
+    }
     if (body.method === 'eth_call') {
       const to = body.params?.[0]?.to?.toLowerCase();
       const supply = ethSupplies[to] ?? 0n;
       return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result: `0x${supply.toString(16)}` }) };
     }
     if (body.method === 'gateway_balances') {
-      return { ok: true, json: async () => ({ result: { obligations: xrplObligations } }) };
+      return { ok: true, json: async () => xrplAtHeight(body, xrplObligations) };
     }
     return { ok: true, json: async () => xrplTx };
   };
   return { fetchImpl };
 }
 
-function setRegistry(tokens) {
+// VERIFIERFIX2 B6: the reserve accounts these worlds seal from. Most seal ClearBank's one unreferenced account per
+// currency; the multi-account tests pin their two account ids.
+const CLEARBANK_ONE_ACCOUNT = [
+  { currency: 'GBP', provider: 'clearbank', bankAccountId: null },
+  { currency: 'EUR', provider: 'clearbank', bankAccountId: null },
+];
+const CLEARBANK_TWO_GBP_ACCOUNTS = [
+  { currency: 'GBP', provider: 'clearbank', bankAccountId: 'cb-acct-1' },
+  { currency: 'GBP', provider: 'clearbank', bankAccountId: 'cb-acct-2' },
+];
+
+function setRegistry(tokens, reserveAccounts = CLEARBANK_ONE_ACCOUNT) {
   resetRegistry();
-  setRegistryForTests({ tenants: [{ tenantId: TENANT, bankServiceUrl: BANK_URL, xrplIssuerAddress: ISSUER, kidPattern: KID_PATTERN, tokens }] });
+  setRegistryForTests({ tenants: [{ tenantId: TENANT, bankServiceUrl: BANK_URL, xrplIssuerAddress: ISSUER, kidPattern: KID_PATTERN, tokens, reserveAccounts }] });
 }
 
 beforeEach(() => resetRegistry());
@@ -216,7 +231,7 @@ describe('finding 5 — a token with no resolvable cell currency can never yield
 
 describe('finding 3 — several accounts at ONE provider all count (no same-provider collapse)', () => {
   test('PASS: two ClearBank GBP accounts (600k + 400k) fully back £1m supply (pre-0.5.0 false FAIL)', async () => {
-    setRegistry([{ label: 'GBPS-ETH', chain: 'ethereum', contract: GBP_CONTRACT, decimals: 2, currency: 'GBP', reserveCurrency: 'GBP' }]);
+    setRegistry([{ label: 'GBPS-ETH', chain: 'ethereum', contract: GBP_CONTRACT, decimals: 2, currency: 'GBP', reserveCurrency: 'GBP' }], CLEARBANK_TWO_GBP_ACCOUNTS);
     const world = makeWorld({
       sealSpecs: [
         { provider: 'clearbank', currency: 'GBP', availableBalance: '600000.00', bankAccountId: 'cb-acct-1' },
@@ -355,7 +370,7 @@ describe('finding 19 — tolerance never crosses a cell boundary', () => {
 
 describe('protocol v3 — multi-bank witness generation', () => {
   test('a v3 witness (RFC-6962 tree + account-referenced seals) verifies end-to-end', async () => {
-    setRegistry([{ label: 'GBPS-ETH', chain: 'ethereum', contract: GBP_CONTRACT, decimals: 2, currency: 'GBP', reserveCurrency: 'GBP' }]);
+    setRegistry([{ label: 'GBPS-ETH', chain: 'ethereum', contract: GBP_CONTRACT, decimals: 2, currency: 'GBP', reserveCurrency: 'GBP' }], CLEARBANK_TWO_GBP_ACCOUNTS);
     const world = makeWorld({
       protocolVersion: 'v3',
       sealSpecs: [

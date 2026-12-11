@@ -121,6 +121,37 @@ export function selectBankService(bankServices, kid) {
   return { service: null, matchCount: matches.length };
 }
 
+/**
+ * VERIFIERFIX2 B6 (REQ-VFIX2-006, D-NEW-VERIFIERFIX2) — the bank accounts that hold this tenant's reserve. Only a
+ * balance seal whose signed (currency, provider, account reference) matches a pin is summed; any other account the
+ * bank service read that day is reported and left out. `bankAccountId: null` pins the one account of a provider
+ * whose seals carry no account reference. An entry with no list keeps `reserveAccounts: null` and every cell it
+ * attests is INCONCLUSIVE (supplyStage.js). A malformed list stops the load: the pins are trust roots.
+ */
+const PIN_KEYS = new Set(['label', 'currency', 'provider', 'bankAccountId']);
+function normaliseReserveAccounts(t) {
+  if (t.reserveAccounts === undefined) return null;
+  const where = `tenantRegistry: tenant '${t.tenantId}' reserveAccounts`;
+  if (!Array.isArray(t.reserveAccounts)) throw new Error(`${where} must be an array`);
+  const seen = new Set();
+  const shapeByProvider = new Map();
+  return Object.freeze(t.reserveAccounts.map((p, i) => {
+    const bad = (why) => new Error(`${where}[${i}] ${why}`);
+    if (!p || typeof p !== 'object' || Object.keys(p).some((k) => !PIN_KEYS.has(k))) throw bad(`may only have ${[...PIN_KEYS].join(', ')}`);
+    if (typeof p.currency !== 'string' || !/^[A-Z]{3}$/.test(p.currency)) throw bad('needs a three letter currency');
+    if (typeof p.provider !== 'string' || p.provider.length === 0) throw bad('needs a provider');
+    if (p.bankAccountId !== null && (typeof p.bankAccountId !== 'string' || p.bankAccountId.length === 0)) throw bad('bankAccountId must be null or a non-empty string');
+    const key = `${p.currency} ${p.provider} ${p.bankAccountId || ''}`;
+    if (seen.has(key)) throw bad('pins the same account twice');
+    seen.add(key);
+    const group = `${p.currency} ${p.provider}`;
+    const shape = p.bankAccountId === null ? 'none' : 'id';
+    if (shapeByProvider.has(group) && shapeByProvider.get(group) !== shape) throw bad('mixes pins with and without an account id at one provider');
+    shapeByProvider.set(group, shape);
+    return Object.freeze({ label: p.label || key, currency: p.currency, provider: p.provider, bankAccountId: p.bankAccountId });
+  }));
+}
+
 function normaliseTenant(t) {
   const normalisedTokens = Array.isArray(t.tokens)
     ? t.tokens
@@ -143,6 +174,7 @@ function normaliseTenant(t) {
   return {
     ...t,
     bankServices: normaliseBankServices(t),
+    reserveAccounts: normaliseReserveAccounts(t),
     tokens: normalisedTokens,
     xrplPublishingAccount: pub || alias || null,
     bipcircleTenantId: t.bipcircleTenantId || t.tenantId,

@@ -96,7 +96,11 @@ OPTIONS:
   --rpc-url <url>            Override XRPL JSON-RPC endpoint
   --eth-rpc-url <url>        Ethereum JSON-RPC for the on-chain supply
                              stage (required when the tenant's token
-                             config is chain='ethereum')
+                             config is chain='ethereum'). Supply is read
+                             at the block of the anchor's close time, so
+                             the node must still hold that state (an
+                             archive node for old anchors); otherwise
+                             the verdict is INCONCLUSIVE
   --skip-onchain             Skip the on-chain supply comparison stage.
                              The verdict then reports INCONCLUSIVE, not
                              PASS — a skipped check is not a passed check
