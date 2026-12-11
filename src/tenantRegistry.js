@@ -122,7 +122,7 @@ export function selectBankService(bankServices, kid) {
 }
 
 /**
- * VERIFIERFIX2 B6 (REQ-VFIX2-006, D-NEW-VERIFIERFIX2) — the bank accounts that hold this tenant's reserve. Only a
+ * VERIFIERFIX2 B6 (REQ-VFIX2-006, D-1044) — the bank accounts that hold this tenant's reserve. Only a
  * balance seal whose signed (currency, provider, account reference) matches a pin is summed; any other account the
  * bank service read that day is reported and left out. `bankAccountId: null` pins the one account of a provider
  * whose seals carry no account reference. An entry with no list keeps `reserveAccounts: null` and every cell it

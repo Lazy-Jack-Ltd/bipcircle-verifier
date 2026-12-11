@@ -1,6 +1,6 @@
 /**
  * policy.js — loads src/config/verifierPolicy.json at module load and checks it against its closed schema
- * (REQ-VFIX2-008, D-NEW-VERIFIERFIX2). A missing, unparseable or out of range value throws here, so importing the
+ * (REQ-VFIX2-008, D-1044). A missing, unparseable or out of range value throws here, so importing the
  * verifier fails before any check runs. There is no environment or argument override: the policy ships with the
  * release.
  */

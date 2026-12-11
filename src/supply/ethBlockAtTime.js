@@ -1,6 +1,6 @@
 /**
  * ethBlockAtTime.js — the last Ethereum block whose timestamp is at or before a given time (VERIFIERFIX2 B1,
- * REQ-VFIX2-003, D-NEW-VERIFIERFIX2). verify() reads an ERC-20 totalSupply() at that block, so the supply it
+ * REQ-VFIX2-003, D-1044). verify() reads an ERC-20 totalSupply() at that block, so the supply it
  * compares is the supply when the XRPL anchor closed, not the supply today.
  *
  * Block timestamps strictly increase, so the answer is the unique block b with time(b) <= target < time(b + 1).

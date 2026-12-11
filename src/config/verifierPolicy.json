@@ -1,5 +1,5 @@
 {
-  "_note": "Time windows and search limits for verify() (VERIFIERFIX2, D-NEW-VERIFIERFIX2, 11 Dec 2026). Checked against verifierPolicy.schema.json when src/config/policy.js loads; a bad value stops the process. These are the verifier's own rules, shipped in its release, never a CLI argument. A change here is a reviewed release.",
+  "_note": "Time windows and search limits for verify() (VERIFIERFIX2, D-1044, 11 Dec 2026). Checked against verifierPolicy.schema.json when src/config/policy.js loads; a bad value stops the process. These are the verifier's own rules, shipped in its release, never a CLI argument. A change here is a reviewed release.",
   "schemaVersion": 1,
   "anchorFreshness": {
     "_note": "REQ-VFIX2-001 (finding B2). The witness asOfDate (start of that UTC day) must be within this many hours of the anchor transaction's close time on the ledger, either side. Outside it the verdict is INCONCLUSIVE.",

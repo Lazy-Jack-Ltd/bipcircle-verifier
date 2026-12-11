@@ -4,7 +4,7 @@
 //   FAILs (shortfall); with zero supply it is INCONCLUSIVE (NO_RESERVE_EVIDENCE): nothing was verified.
 // REQ-VFIX2-006 (finding B6): only the reserve accounts pinned for the tenant in src/tenants.json are summed. A
 //   tenant with no pinned account for a cell is INCONCLUSIVE; the loader refuses a malformed pin list.
-// D-NEW-VERIFIERFIX2.
+// D-1044.
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 

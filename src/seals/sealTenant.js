@@ -1,5 +1,5 @@
 /**
- * sealTenant.js — VERIFIERFIX2 B5 (REQ-VFIX2-004, D-NEW-VERIFIERFIX2). Every witness seal's SIGNED tenantId must be
+ * sealTenant.js — VERIFIERFIX2 B5 (REQ-VFIX2-004, D-1044). Every witness seal's SIGNED tenantId must be
  * the BIPCircle tenant this verification is pinned to.
  *
  * The witness file's own tenantId is not signed, and one bank service key may sign for several deployments. Before

@@ -1,4 +1,4 @@
-// The parts of a real ledger answer that the older synthetic worlds left out (VERIFIERFIX2, D-NEW-VERIFIERFIX2).
+// The parts of a real ledger answer that the older synthetic worlds left out (VERIFIERFIX2, D-1044).
 // Since 0.8.2 the verifier refuses an anchor that is not validated, did not succeed or is another transaction (B4),
 // judges the witness date against the anchor close time (B2), and reads supply at the anchor height (B1). A world
 // that omits those fields no longer looks like a real anchor, so these helpers add them in the real shape:

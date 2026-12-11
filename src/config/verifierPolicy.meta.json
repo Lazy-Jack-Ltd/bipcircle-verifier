@@ -2,7 +2,7 @@
   "config": "verifierPolicy.json",
   "schema": "verifierPolicy.schema.json",
   "loader": "policy.js",
-  "decision": "D-NEW-VERIFIERFIX2",
+  "decision": "D-1044",
   "requirements": ["REQ-VFIX2-001", "REQ-VFIX2-002", "REQ-VFIX2-003", "REQ-VFIX2-008"],
   "created": "2026-12-11",
   "owner": "bipcircle-verifier maintainers",

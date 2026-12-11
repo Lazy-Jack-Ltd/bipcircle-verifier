@@ -1,4 +1,4 @@
-// REQ-VFIX2-003 (finding B1, D-NEW-VERIFIERFIX2): the on-chain supply is read AT THE ANCHOR, never at the node's
+// REQ-VFIX2-003 (finding B1, D-1044): the on-chain supply is read AT THE ANCHOR, never at the node's
 // current ledger or block. XRPL obligations are read at the attestation transaction's own ledger index; an ERC-20
 // totalSupply() is read at the last Ethereum block whose timestamp is at or before the anchor's close time. A node
 // that cannot serve that height, or answers for another height, makes the cell INCONCLUSIVE, never PASS.

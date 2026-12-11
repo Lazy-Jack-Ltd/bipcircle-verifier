@@ -1,5 +1,5 @@
 /**
- * anchorFreshness.js — VERIFIERFIX2 B2 (REQ-VFIX2-001, D-NEW-VERIFIERFIX2). The witness date must be close to the
+ * anchorFreshness.js — VERIFIERFIX2 B2 (REQ-VFIX2-001, D-1044). The witness date must be close to the
  * time the anchor transaction actually closed on the ledger.
  *
  * Seal freshness (onchain.js) judges each seal against the witness asOfDate, and the asOfDate is chosen by the

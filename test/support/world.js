@@ -1,4 +1,4 @@
-// A fully shaped synthetic attestation world for the VERIFIERFIX2 tests (D-NEW-VERIFIERFIX2).
+// A fully shaped synthetic attestation world for the VERIFIERFIX2 tests (D-1044).
 // Everything a real anchor carries is here: a validated tesSUCCESS transaction with its hash, ledger index and
 // close time, a v2 witness of signed balance seals (each naming its tenant inside the signed bytes), the bank
 // service key list, XRPL obligations read at a named ledger and an Ethereum chain whose blocks have timestamps.

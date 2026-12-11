@@ -1,7 +1,7 @@
 /**
  * supplyStage.js — stage 6 of verify(): the on-chain supply against the signed bank reserve, PER CURRENCY CELL
  * (v0.5.0), SCOPED to the cell the transaction's own record names (v0.6.0). Moved out of index.js unchanged in
- * behaviour by VERIFIERFIX2 (D-NEW-VERIFIERFIX2), which then added:
+ * behaviour by VERIFIERFIX2 (D-1044), which then added:
  *   - B1 (REQ-VFIX2-003): every supply is read AT THE ANCHOR. XRPL obligations at the attestation transaction's
  *     ledger index, ERC-20 totalSupply() at the last Ethereum block at or before the anchor's close time. A node
  *     that cannot answer at that height makes the cell INCONCLUSIVE.

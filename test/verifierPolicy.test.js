@@ -1,4 +1,4 @@
-// REQ-VFIX2-008 (D-NEW-VERIFIERFIX2): the verifier's time windows and search limits live in src/config/verifierPolicy.json,
+// REQ-VFIX2-008 (D-1044): the verifier's time windows and search limits live in src/config/verifierPolicy.json,
 // checked against its closed schema when the module loads. A bad value stops the process at load, never at first use.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -53,7 +53,7 @@ describe('REQ-VFIX2-008 verifier policy config is validated at load', () => {
   test('REQ-VFIX2-008 the meta file names the config, its schema, decision and requirements', () => {
     assert.equal(META.config, 'verifierPolicy.json');
     assert.equal(META.schema, 'verifierPolicy.schema.json');
-    assert.equal(META.decision, 'D-NEW-VERIFIERFIX2');
+    assert.equal(META.decision, 'D-1044');
     assert.ok(META.requirements.includes('REQ-VFIX2-001') && META.requirements.includes('REQ-VFIX2-008'));
   });
 

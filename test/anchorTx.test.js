@@ -1,4 +1,4 @@
-// REQ-VFIX2-007 (finding B4, D-NEW-VERIFIERFIX2): the anchor transaction must come from a validated ledger, must have
+// REQ-VFIX2-007 (finding B4, D-1044): the anchor transaction must come from a validated ledger, must have
 // succeeded (meta.TransactionResult tesSUCCESS), and must be the transaction asked for (hash equal). A node that says
 // the transaction is not validated gives INCONCLUSIVE; a failed or different transaction is FAIL.
 import { test, describe, afterEach } from 'node:test';

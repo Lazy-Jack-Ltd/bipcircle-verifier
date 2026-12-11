@@ -1,4 +1,4 @@
-// REQ-VFIX2-001 and REQ-VFIX2-002 (finding B2, D-NEW-VERIFIERFIX2).
+// REQ-VFIX2-001 and REQ-VFIX2-002 (finding B2, D-1044).
 // 001: the witness date must lie within the configured window (verifierPolicy.json anchorFreshness, 48 hours) of
 //      the anchor transaction's close time on the ledger. A witness replayed under a later anchor is INCONCLUSIVE.
 // 002: seal freshness reads only times inside the signed bytes (payload.asOf, else payload.signedAt), never the

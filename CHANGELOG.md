@@ -9,7 +9,7 @@ All notable changes to `@lazyjackorg/bipcircle-verifier`.
 
 ## [Unreleased] — to be released as 0.8.2 (not published)
 
-**The reserve is judged at the anchor (VERIFIERFIX2, D-NEW-VERIFIERFIX2).** Six findings of the 11 December independent check, each with a test that failed first on the real 9 December anchors or a fully shaped synthetic world.
+**The reserve is judged at the anchor (VERIFIERFIX2, D-1044).** Six findings of the 11 December independent check, each with a test that failed first on the real 9 December anchors or a fully shaped synthetic world.
 
 - **Supply at the anchor height (B1, REQ-VFIX2-003).** XRPL obligations are read at the attestation transaction's own `ledger_index`, never `validated`; ERC-20 `totalSupply()` is read at the last Ethereum block whose timestamp is at or before the anchor's close time (`src/supply/ethBlockAtTime.js`, bounded by `ethBlockSearch.maxSteps`), never `latest`. A node that cannot serve that height, answers for another ledger, or answers from an unvalidated ledger gives `SUPPLY_HEIGHT_UNAVAILABLE` (INCONCLUSIVE). `--eth-rpc-url` must now hold the anchor block's state (an archive node for older anchors).
 - **Witness date against the anchor close time (B2, REQ-VFIX2-001).** The witness `asOfDate` must be within `anchorFreshness.maxAsOfDistanceHours` (48) of the transaction's ledger close time, else `ANCHOR_ASOF_OUT_OF_WINDOW`; a transaction with no close time is `ANCHOR_CLOSE_TIME_MISSING`. Both INCONCLUSIVE.
