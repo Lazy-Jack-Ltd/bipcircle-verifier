@@ -1,4 +1,4 @@
-// Mutation register for VERIFIERFIX3 (D-NEW-VERIFIERFIX3, Grok review H findings 8 to 11). One row per guard: the
+// Mutation register for VERIFIERFIX3 (D-1048, Grok review H findings 8 to 11). One row per guard: the
 // edit that removes or ignores it, and the test that must then fail on an assertion (a crash, hang or syntax error is
 // not a kill). Applied by hand, one at a time, with the file restored byte for byte after each run; the results are in
 // VERIFIERFIX3-REPORT.md. `edits` are exact, unique text replacements in `file`.

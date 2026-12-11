@@ -1,5 +1,5 @@
 /**
- * sealAnchorWindow.js — VERIFIERFIX3 (REQ-VFIX3-002, D-NEW-VERIFIERFIX3, Grok review H finding 9). ONE window bounds
+ * sealAnchorWindow.js — VERIFIERFIX3 (REQ-VFIX3-002, D-1048, Grok review H finding 9). ONE window bounds
  * how far apart the reserve and the supply may be.
  *
  * The supply is read at the anchor: XRPL obligations at the anchor transaction's ledger, ERC-20 totalSupply() at the

@@ -8,7 +8,7 @@
  * the asOfDate (start of that UTC day) must lie within POLICY.anchorFreshness.maxAsOfDistanceHours of it. Outside the
  * window, or with no close time at all, the verdict cannot be PASS: INCONCLUSIVE.
  *
- * VERIFIERFIX3 (REQ-VFIX3-002, D-NEW-VERIFIERFIX3, review H finding 9): the window is one sided. A witness whose date
+ * VERIFIERFIX3 (REQ-VFIX3-002, D-1048, review H finding 9): the window is one sided. A witness whose date
  * starts after its anchor closed covers a day that had not begun when it was published, so it is out of window too.
  */
 

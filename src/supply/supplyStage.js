@@ -7,7 +7,7 @@
  *     that cannot answer at that height makes the cell INCONCLUSIVE.
  *   - B3 (REQ-VFIX2-005): a cell with no matched balance seal is never PASS (NO_RESERVE_EVIDENCE).
  *   - B6 (REQ-VFIX2-006): only the tenant's pinned reserve accounts are summed; no pin for a cell is INCONCLUSIVE.
- * VERIFIERFIX3 (D-NEW-VERIFIERFIX3) added REQ-VFIX3-002: every summed seal's signed time is judged against the anchor
+ * VERIFIERFIX3 (D-1048) added REQ-VFIX3-002: every summed seal's signed time is judged against the anchor
  * close time itself (sealAnchorWindow.js), so reserve and supply are at most one configured window apart.
  *
  * The issuer is a protected cell company. Each cell holds ONE fiat currency and is legally segregated: cell A's

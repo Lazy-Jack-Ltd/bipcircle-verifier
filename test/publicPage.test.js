@@ -1,4 +1,4 @@
-// REQ-VFIX3-003 (D-NEW-VERIFIERFIX3, Grok review H finding 10): the public page docs/index.html shows live supply
+// REQ-VFIX3-003 (D-1048, Grok review H finding 10): the public page docs/index.html shows live supply
 // figures only. It never paints a supply row as a pass (no "ok" class, so no green tick), never calls the figures a
 // treasury or a reserve, and reads XRPL obligations by the verifier's rule (REQ-VFIX3-001): absent is 0, anything
 // unclear is an unreadable row, never 0. The page's own script runs here in a VM against a stand-in DOM and fetch;

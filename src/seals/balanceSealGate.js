@@ -1,6 +1,6 @@
 /**
  * balanceSealGate.js — the checks one balance seal must pass before sumBankReserves (onchain.js) may sum it. Moved
- * out of onchain.js by VERIFIERFIX3 (D-NEW-VERIFIERFIX3) to keep that file under its size limit; the endpoint and
+ * out of onchain.js by VERIFIERFIX3 (D-1048) to keep that file under its size limit; the endpoint and
  * witness date checks are unchanged, the anchor window (REQ-VFIX3-002) and the refusal of a seal with no endpoint
  * (REQ-VFIX3-004) are new.
  */

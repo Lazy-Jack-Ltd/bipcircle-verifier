@@ -1,4 +1,4 @@
-// VERIFIERFIX3 (D-NEW-VERIFIERFIX3), from Grok review H findings 8, 9 and 11. Every case drives verify() end to end.
+// VERIFIERFIX3 (D-1048), from Grok review H findings 8, 9 and 11. Every case drives verify() end to end.
 // REQ-VFIX3-001: a gateway_balances answer is read as a supply of 0 only when XRPL itself means 0 (the issuer has
 //                nothing issued, so XRPL omits `obligations`). An answer about another account, an `obligations` that
 //                is not a map, or a non string amount is SUPPLY_HEIGHT_UNAVAILABLE (INCONCLUSIVE), never 0.

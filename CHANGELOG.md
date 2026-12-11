@@ -9,7 +9,7 @@ All notable changes to `@lazyjackorg/bipcircle-verifier`.
 
 ## [Unreleased] — to be released as 0.8.2 (not published)
 
-**Reserve and supply within one window (VERIFIERFIX3, D-NEW-VERIFIERFIX3).** From the hostile second review (Grok, review H findings 8 to 11).
+**Reserve and supply within one window (VERIFIERFIX3, D-1048).** From the hostile second review (Grok, review H findings 8 to 11).
 
 - **One window (finding 9, REQ-VFIX3-002).** Every summed balance seal's signed time must lie between `reserveAtAnchor.maxSealBeforeCloseHours` (24) before and `reserveAtAnchor.maxSealAfterCloseSeconds` (120, XRPL close time rounding) after the anchor close time, where the supply is read; else `RESERVE_SEAL_OUTSIDE_ANCHOR_WINDOW` (INCONCLUSIVE). The witness `asOfDate` may no longer start after the anchor closed (`ANCHOR_ASOF_OUT_OF_WINDOW`). Before, two 48 hour windows let a reserve and the supply be about 96 hours apart and still PASS. New `src/seals/sealAnchorWindow.js`.
 - **XRPL obligations answer (finding 8, REQ-VFIX3-001).** An absent `obligations` map is still 0, because that is what XRPL means by it ("Omitted if empty"); the real 9 December answers are such answers and `account_lines` at ledger 358903 shows the issuer had no trust lines. New: an answer about another account, an `obligations` that is not a map, or a non string amount is `SUPPLY_HEIGHT_UNAVAILABLE` (INCONCLUSIVE), never 0.
