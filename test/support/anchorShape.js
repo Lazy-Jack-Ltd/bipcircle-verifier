@@ -3,7 +3,8 @@
 // judges the witness date against the anchor close time (B2), and reads supply at the anchor height (B1). A world
 // that omits those fields no longer looks like a real anchor, so these helpers add them in the real shape:
 //   anchoredTx      the `tx` result with hash, validated, meta.TransactionResult, date and ledger_index
-//   xrplAtHeight    a gateway_balances answer for the ledger that was asked for, from a validated ledger
+//   xrplAtHeight    a gateway_balances answer for the account and ledger that were asked for, from a validated ledger
+//                   (VERIFIERFIX3, REQ-VFIX3-001: the verifier now refuses an answer that does not name the issuer)
 //   ethBlockAnswer  eth_getBlockByNumber on a chain of 12 second blocks around the anchor close time
 export const RIPPLE_EPOCH_OFFSET_S = 946684800;
 const SLOT_S = 12;
@@ -25,7 +26,7 @@ export function anchoredTx(result, { txHash, asOfDate }) {
 }
 
 export function xrplAtHeight(body, obligations) {
-  return { result: { obligations, ledger_index: body.params[0].ledger_index, validated: true, status: 'success' } };
+  return { result: { account: body.params[0].account, obligations, ledger_index: body.params[0].ledger_index, validated: true, status: 'success' } };
 }
 
 export function ethBlockAnswer(body, asOfDate) {

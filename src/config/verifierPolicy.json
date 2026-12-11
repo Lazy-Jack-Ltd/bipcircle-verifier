@@ -1,8 +1,8 @@
 {
-  "_note": "Time windows and search limits for verify() (VERIFIERFIX2, D-1044, 11 Dec 2026). Checked against verifierPolicy.schema.json when src/config/policy.js loads; a bad value stops the process. These are the verifier's own rules, shipped in its release, never a CLI argument. A change here is a reviewed release.",
+  "_note": "Time windows and search limits for verify() (VERIFIERFIX2, D-1044, 11 Dec 2026). Checked against verifierPolicy.schema.json when src/config/policy.js loads; a bad value stops the process. These are the verifier's own rules, shipped in its release, never a CLI argument. A change here is a reviewed release. 11 Dec 2026 (VERIFIERFIX3, D-NEW-VERIFIERFIX3): reserveAtAnchor added; the asOfDate window is now one sided (never after the close).",
   "schemaVersion": 1,
   "anchorFreshness": {
-    "_note": "REQ-VFIX2-001 (finding B2). The witness asOfDate (start of that UTC day) must be within this many hours of the anchor transaction's close time on the ledger, either side. Outside it the verdict is INCONCLUSIVE.",
+    "_note": "REQ-VFIX2-001 (finding B2) and REQ-VFIX3-002. The start of the witness asOfDate (UTC) must be at or before the anchor transaction close time on the ledger and at most this many hours before it. A witness dated after its anchor closed, or older than this, is INCONCLUSIVE.",
     "maxAsOfDistanceHours": 48
   },
   "sealFreshness": {
@@ -13,5 +13,10 @@
   "ethBlockSearch": {
     "_note": "REQ-VFIX2-003 (finding B1). Most block reads the search for the last Ethereum block at or before the anchor close time may make before it gives up (INCONCLUSIVE). Bisection needs about 25 on a chain of 20 million blocks.",
     "maxSteps": 64
+  },
+  "reserveAtAnchor": {
+    "_note": "REQ-VFIX3-002 (Grok review H finding 9). The ONE window that bounds how far apart the reserve and the supply may be. Supply is read at the anchor (XRPL ledger of the anchor tx, last Ethereum block at or before its close). Every summed balance seal's SIGNED time must be at most maxSealBeforeCloseHours before the anchor close time and at most maxSealAfterCloseSeconds after it. The after allowance only covers XRPL close time rounding (rippled close_time_resolution is at most 120 seconds); a witness is hashed into the anchor, so an honest seal is never signed after the anchor closed. Outside the window the cell is INCONCLUSIVE (RESERVE_SEAL_OUTSIDE_ANCHOR_WINDOW).",
+    "maxSealBeforeCloseHours": 24,
+    "maxSealAfterCloseSeconds": 120
   }
 }

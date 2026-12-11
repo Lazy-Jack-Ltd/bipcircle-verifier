@@ -10,9 +10,10 @@ import assert from 'node:assert/strict';
 import { sumBankReserves } from '../src/onchain.js';
 
 // Build a witness seal whose canonicalInput is the base64 JSON the verifier
-// parses. Only the balance-relevant fields matter to sumBankReserves.
+// parses. Only the balance-relevant fields matter to sumBankReserves. The endpoint is signed as the canonical form
+// always signs it (VERIFIERFIX3, REQ-VFIX3-004: a balance seal with no endpoint is refused).
 function balanceSeal({ eventId, signedAt, provider, currency, availableBalance, asOf }) {
-  const payload = { type: 'balance', provider, currency, availableBalance, asOf };
+  const payload = { type: 'balance', endpoint: '/v1/balance', provider, currency, availableBalance, asOf };
   return {
     eventId,
     signedAt,

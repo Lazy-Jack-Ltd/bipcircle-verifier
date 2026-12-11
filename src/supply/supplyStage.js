@@ -7,6 +7,8 @@
  *     that cannot answer at that height makes the cell INCONCLUSIVE.
  *   - B3 (REQ-VFIX2-005): a cell with no matched balance seal is never PASS (NO_RESERVE_EVIDENCE).
  *   - B6 (REQ-VFIX2-006): only the tenant's pinned reserve accounts are summed; no pin for a cell is INCONCLUSIVE.
+ * VERIFIERFIX3 (D-NEW-VERIFIERFIX3) added REQ-VFIX3-002: every summed seal's signed time is judged against the anchor
+ * close time itself (sealAnchorWindow.js), so reserve and supply are at most one configured window apart.
  *
  * The issuer is a protected cell company. Each cell holds ONE fiat currency and is legally segregated: cell A's
  * surplus can never cover cell B's shortfall. Tokens are grouped by cell currency (resolveCellCurrency) and a cell is
@@ -21,6 +23,7 @@
  *   - no pinned reserve account   → INCONCLUSIVE
  *   - supply height not served    → INCONCLUSIVE
  *   - no matched reserve seal     → INCONCLUSIVE (and FAIL when supply is above zero)
+ *   - seal outside anchor window  → INCONCLUSIVE (RESERVE_SEAL_OUTSIDE_ANCHOR_WINDOW)
  * A genuine reserve shortfall in a VERIFIED cell → FAIL.
  */
 
@@ -36,6 +39,7 @@ import {
   decimalStringToMinorUnits,
 } from '../onchain.js';
 import { findEthBlockAtOrBefore } from './ethBlockAtTime.js';
+import { RESERVE_SEAL_OUTSIDE_ANCHOR_WINDOW } from '../seals/sealAnchorWindow.js';
 
 const DEFAULT_XRPL_RPC = { mainnet: 'https://s1.ripple.com:51234/', other: 'https://s.altnet.rippletest.net:51234/' };
 
@@ -96,6 +100,8 @@ function scopeToRecordCell(result, record, tokens, cellsByCurrency) {
 function anchorHeights({ anchor, ethRpcUrl, fetchImpl }) {
   const closeS = Number.isFinite(anchor.closeTimeMs) ? Math.floor(anchor.closeTimeMs / 1000) : NaN;
   const heights = { closeTime: Number.isFinite(closeS) ? new Date(closeS * 1000).toISOString() : null, xrplLedgerIndex: anchor.ledgerIndex ?? null, ethBlock: null };
+  // REQ-VFIX3-002: the close time every summed seal is judged against; NaN (no close time) refuses every seal.
+  heights.closeTimeMs = Number.isFinite(anchor.closeTimeMs) ? anchor.closeTimeMs : NaN;
   let ethBlock = null;
   heights.ethBlockTag = async () => {
     if (!ethBlock) ethBlock = findEthBlockAtOrBefore({ rpcUrl: ethRpcUrl, targetS: closeS, fetchImpl, maxSteps: POLICY.ethBlockSearch.maxSteps });
@@ -196,6 +202,7 @@ async function verifyCell(result, cellCurrency, cellTokens, ctx) {
     maxSealAgeHours: POLICY.sealFreshness.maxSealAgeHours,
     expectedEndpoint: POLICY.sealFreshness.balanceEndpoint,
     reserveAccounts: pinsForCell(ctx.reserveAccounts, cellCurrency),
+    anchorCloseTimeMs: ctx.heights.closeTimeMs,
   });
   const { perToken, cellSupplyMinor } = await readCellSupply(cellCurrency, cellTokens, cellDecimals, ctx);
   const tolerance = cellTolerance(cellTokens, cellDecimals);
@@ -231,7 +238,7 @@ function reportCellOutcome(result, cellCurrency, cellDecimals, cmp, reserves) {
 function cellError(result, cellCurrency, err) {
   // A CellConfigError, or a supply the node could not serve at the anchor height, means THIS TOOL could not perform
   // the check. That is not evidence about the reserve: INCONCLUSIVE, still never PASS, honestly attributed.
-  if (err instanceof CellConfigError || err.code === 'SUPPLY_HEIGHT_UNAVAILABLE') {
+  if (err instanceof CellConfigError || err.code === 'SUPPLY_HEIGHT_UNAVAILABLE' || err.code === RESERVE_SEAL_OUTSIDE_ANCHOR_WINDOW) {
     result.inconclusive.push({ stage: 'supply', reason: `[cell ${cellCurrency}] ${err.message}` });
   } else {
     result.failures.push({ stage: 'supply', reason: `[cell ${cellCurrency}] ${err.message}` });

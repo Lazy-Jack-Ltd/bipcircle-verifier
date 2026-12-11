@@ -9,6 +9,13 @@ All notable changes to `@lazyjackorg/bipcircle-verifier`.
 
 ## [Unreleased] — to be released as 0.8.2 (not published)
 
+**Reserve and supply within one window (VERIFIERFIX3, D-NEW-VERIFIERFIX3).** From the hostile second review (Grok, review H findings 8 to 11).
+
+- **One window (finding 9, REQ-VFIX3-002).** Every summed balance seal's signed time must lie between `reserveAtAnchor.maxSealBeforeCloseHours` (24) before and `reserveAtAnchor.maxSealAfterCloseSeconds` (120, XRPL close time rounding) after the anchor close time, where the supply is read; else `RESERVE_SEAL_OUTSIDE_ANCHOR_WINDOW` (INCONCLUSIVE). The witness `asOfDate` may no longer start after the anchor closed (`ANCHOR_ASOF_OUT_OF_WINDOW`). Before, two 48 hour windows let a reserve and the supply be about 96 hours apart and still PASS. New `src/seals/sealAnchorWindow.js`.
+- **XRPL obligations answer (finding 8, REQ-VFIX3-001).** An absent `obligations` map is still 0, because that is what XRPL means by it ("Omitted if empty"); the real 9 December answers are such answers and `account_lines` at ledger 358903 shows the issuer had no trust lines. New: an answer about another account, an `obligations` that is not a map, or a non string amount is `SUPPLY_HEIGHT_UNAVAILABLE` (INCONCLUSIVE), never 0.
+- **Endpoint must be signed (finding 11, REQ-VFIX3-004).** A balance seal whose signed bytes carry no `endpoint` is refused like a wrong one; before, the check ran only when the field was present. The seal checks moved to `src/seals/balanceSealGate.js`.
+- **Public page (finding 10, REQ-VFIX3-003).** `docs/index.html` shows live supply as figures (no tick), says it is not a reserve verdict, no longer calls supply a treasury, and reads obligations by the same rule.
+
 **The reserve is judged at the anchor (VERIFIERFIX2, D-1044).** Six findings of the 11 December independent check, each with a test that failed first on the real 9 December anchors or a fully shaped synthetic world.
 
 - **Supply at the anchor height (B1, REQ-VFIX2-003).** XRPL obligations are read at the attestation transaction's own `ledger_index`, never `validated`; ERC-20 `totalSupply()` is read at the last Ethereum block whose timestamp is at or before the anchor's close time (`src/supply/ethBlockAtTime.js`, bounded by `ethBlockSearch.maxSteps`), never `latest`. A node that cannot serve that height, answers for another ledger, or answers from an unvalidated ledger gives `SUPPLY_HEIGHT_UNAVAILABLE` (INCONCLUSIVE). `--eth-rpc-url` must now hold the anchor block's state (an archive node for older anchors).

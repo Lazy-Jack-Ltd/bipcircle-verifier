@@ -1,0 +1,31 @@
+// Mutation register for VERIFIERFIX3 (D-NEW-VERIFIERFIX3, Grok review H findings 8 to 11). One row per guard: the
+// edit that removes or ignores it, and the test that must then fail on an assertion (a crash, hang or syntax error is
+// not a kill). Applied by hand, one at a time, with the file restored byte for byte after each run; the results are in
+// VERIFIERFIX3-REPORT.md. `edits` are exact, unique text replacements in `file`.
+export const MUTATIONS = [
+  // REQ-VFIX3-001 (finding 8) the XRPL obligations answer
+  { id: 'VFIX3-M01', req: 'REQ-VFIX3-001', file: 'src/onchain.js', edits: [['if (result.account !== issuerAddress) {', 'if (false) {']], killedBy: 'REQ-VFIX3-001 an answer about another account is INCONCLUSIVE, never a supply of 0' },
+  { id: 'VFIX3-M02', req: 'REQ-VFIX3-001', file: 'src/onchain.js', edits: [["if (obligations === null || typeof obligations !== 'object' || Array.isArray(obligations)) {", 'if (false) {']], killedBy: 'REQ-VFIX3-001 obligations that is a string, not a currency map, is INCONCLUSIVE, never 0' },
+  { id: 'VFIX3-M03', req: 'REQ-VFIX3-001', file: 'src/onchain.js', edits: [["if (typeof value !== 'string') {", 'if (false) {']], killedBy: 'REQ-VFIX3-001 an amount that is not a string is INCONCLUSIVE, never 0' },
+  { id: 'VFIX3-M04', req: 'REQ-VFIX3-001', file: 'src/onchain.js', edits: [["  return obligationOf(body.result, { issuerAddress, currencyCode, ledgerIndex });", "  try { return obligationOf(body.result, { issuerAddress, currencyCode, ledgerIndex }); } catch { return '0'; /* called but ignored */ }"]], killedBy: 'REQ-VFIX3-001 an answer about another account is INCONCLUSIVE, never a supply of 0' },
+  { id: 'VFIX3-M05', req: 'REQ-VFIX3-001', file: 'src/onchain.js', edits: [["if (!Object.hasOwn(result, 'obligations')) return '0';", "if (!Object.hasOwn(result, 'obligations')) throw heightUnavailable('absent');"]], killedBy: 'REQ-VFIX3-001 the real 9 Dec answers carry no obligations map: XRPL omits it when nothing is issued, read as 0 and PASS' },
+
+  // REQ-VFIX3-002 (finding 9) one window between the reserve and the supply
+  { id: 'VFIX3-M06', req: 'REQ-VFIX3-002', file: 'src/seals/sealAnchorWindow.js', edits: [['if (!Number.isFinite(sealMs) || sealMs < earliestMs) {', 'if (false) {']], killedBy: 'REQ-VFIX3-002 a seal signed 24 h 1 min before the anchor closed is INCONCLUSIVE although it is within 48 h of the witness date' },
+  { id: 'VFIX3-M07', req: 'REQ-VFIX3-002', file: 'src/seals/sealAnchorWindow.js', edits: [['if (sealMs > latestMs) {', 'if (false) {']], killedBy: 'REQ-VFIX3-002 a seal signed 3 min after the anchor closed is INCONCLUSIVE (an anchored witness cannot hold it)' },
+  { id: 'VFIX3-M08', req: 'REQ-VFIX3-002', file: 'src/seals/sealAnchorWindow.js', edits: [['if (!Number.isFinite(closeTimeMs)) {', 'if (!Number.isFinite(closeTimeMs)) { return; }\n  if (false) {']], killedBy: 'REQ-VFIX3-002 the real anchor with its close time removed refuses the seal as well as the date' },
+  { id: 'VFIX3-M09', req: 'REQ-VFIX3-002', file: 'src/seals/sealAnchorWindow.js', edits: [['const earliestMs = closeTimeMs - window.maxSealBeforeCloseHours * HOUR_MS;', 'const earliestMs = closeTimeMs - 48 * HOUR_MS;']], killedBy: 'REQ-VFIX3-002 a seal signed 24 h 1 min before the anchor closed is INCONCLUSIVE although it is within 48 h of the witness date' },
+  { id: 'VFIX3-M10', req: 'REQ-VFIX3-002', file: 'src/seals/balanceSealGate.js', edits: [['  if (gate.anchorWindow) {', '  if (false) {']], killedBy: 'REQ-VFIX3-002 a seal signed 24 h 1 min before the anchor closed is INCONCLUSIVE although it is within 48 h of the witness date' },
+  { id: 'VFIX3-M11', req: 'REQ-VFIX3-002', file: 'src/supply/supplyStage.js', edits: [['    anchorCloseTimeMs: ctx.heights.closeTimeMs,\n', '']], killedBy: 'REQ-VFIX3-002 a seal signed 24 h 1 min before the anchor closed is INCONCLUSIVE although it is within 48 h of the witness date' },
+  { id: 'VFIX3-M12', req: 'REQ-VFIX3-002', file: 'src/supply/supplyStage.js', edits: [[" || err.code === RESERVE_SEAL_OUTSIDE_ANCHOR_WINDOW) {", ') {']], killedBy: 'REQ-VFIX3-002 a seal signed 3 min after the anchor closed is INCONCLUSIVE (an anchored witness cannot hold it)' },
+  { id: 'VFIX3-M13', req: 'REQ-VFIX3-002', file: 'src/anchor/anchorFreshness.js', edits: [['distanceHours >= 0 && distanceHours <= windowHours', 'Math.abs(distanceHours) <= windowHours']], killedBy: 'REQ-VFIX3-002 a witness dated the day after its anchor closed is INCONCLUSIVE (one sided date window)' },
+  { id: 'VFIX3-M14', req: 'REQ-VFIX3-002', file: 'src/seals/sealAnchorWindow.js', edits: [['const latestMs = closeTimeMs + window.maxSealAfterCloseSeconds * 1000;', 'const latestMs = closeTimeMs;']], killedBy: 'REQ-VFIX3-002 a seal signed 60 s after the close, inside the close time rounding allowance, PASSes' },
+
+  // REQ-VFIX3-004 (finding 11) a balance seal must name its endpoint
+  { id: 'VFIX3-M15', req: 'REQ-VFIX3-004', file: 'src/seals/balanceSealGate.js', edits: [['if (expectedEndpoint && payload.endpoint !== expectedEndpoint) {', 'if (expectedEndpoint && payload.endpoint !== undefined && payload.endpoint !== expectedEndpoint) {']], killedBy: 'REQ-VFIX3-004 a genuinely signed balance seal whose signed bytes carry no endpoint is refused, never summed' },
+
+  // REQ-VFIX3-003 (finding 10) the public page shows figures, never a verdict
+  { id: 'VFIX3-M16', req: 'REQ-VFIX3-003', file: 'docs/index.html', edits: [["d.className = 'stage figure';", "d.className = 'stage ok';"]], killedBy: 'REQ-VFIX3-003 no row the page writes carries the ok class (no green tick on a supply figure)' },
+  { id: 'VFIX3-M17', req: 'REQ-VFIX3-003', file: 'docs/index.html', edits: [["          const obl = obligationOf(gb, tok.issuer, tok.currency);", "          const obl = (gb.obligations && gb.obligations[tok.currency]) || '0';"]], killedBy: 'REQ-VFIX3-003 an answer about another account is an unreadable row, never a figure of 0' },
+  { id: 'VFIX3-M18', req: 'REQ-VFIX3-003', file: 'docs/index.html', edits: [["('Live issued supply, not a reserve verdict: ' + parts.join", "('On-chain treasury: ' + parts.join"]], killedBy: 'REQ-VFIX3-003 the summary line says live issued supply, not a reserve verdict, and never treasury' },
+];

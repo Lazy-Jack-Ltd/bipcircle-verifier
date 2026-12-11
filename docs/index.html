@@ -1,13 +1,14 @@
 <!doctype html>
 <!-- bipcircle-verify (web) — companion to the CLI (@lazyjackorg/bipcircle-verifier). Shows the LIVE
-     on-chain treasury balance for a pinned tenant + clickable XRPL account/tx links, read straight
+     on-chain issued supply for a pinned tenant (VERIFIERFIX3, REQ-VFIX3-003: figures only, never a green verdict;
+     the reserve verdict is the CLI's) + clickable XRPL account/tx links, read straight
      from the XRP Ledger in your browser. The full cryptographic reserves-vs-bank check (witness +
      JWKS + Merkle) needs the bank service and lives in the CLI — linked below. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BIPCircle stablecoin treasury verifier — on-chain reserves</title>
+<title>BIPCircle stablecoin verifier: live on-chain supply</title>
 <style>
   body { font-family: -apple-system, system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #1a1a2e; }
   h1 { font-size: 1.4rem; } .sub { color: #555; margin-top: -0.6rem; }
@@ -15,7 +16,7 @@
   button:disabled { background: #999; }
   select { font-size: 1rem; padding: .4rem; border-radius: 6px; }
   .stage { font-family: ui-monospace, monospace; padding: .15rem 0; }
-  .ok::before { content: "✅ "; } .fail::before { content: "❌ "; } .info::before { content: "🔗 "; }
+  .ok::before { content: "✅ "; } .fail::before { content: "❌ "; } .info::before { content: "🔗 "; } .figure::before { content: "ℹ️ "; }
   #balance { font-size: 1.25rem; font-weight: 700; margin: 1rem 0 .3rem; }
   .pin { font-family: ui-monospace, monospace; font-size: .85rem; background: #f3f4f6; padding: .6rem .8rem; border-radius: 8px; word-break: break-all; }
   .links a { display: block; margin: .2rem 0; }
@@ -24,10 +25,10 @@
 </style>
 </head>
 <body>
-<h1>BIPCircle stablecoin treasury verifier</h1>
-<p class="sub">Reads the <b>live on-chain treasury balance</b> for a BIPCircle stablecoin straight from the XRP Ledger — no login, no trust in BIPCircle's servers. Trust roots are pinned in this page's source (and in the <a href="https://github.com/Lazy-Jack-Ltd/bipcircle-verifier">open-source verifier</a>).</p>
+<h1>BIPCircle stablecoin verifier: live supply</h1>
+<p class="sub">Reads the <b>live on-chain issued supply</b> of a BIPCircle stablecoin straight from the ledgers, with no login and no trust in BIPCircle's servers. These are figures, not a reserve verdict: only the command line verifier below says PASS, FAIL or INCONCLUSIVE. Trust roots are pinned in this page's source (and in the <a href="https://github.com/Lazy-Jack-Ltd/bipcircle-verifier">open-source verifier</a>).</p>
 
-<p>Tenant: <select id="tenant"></select> &nbsp; <button id="run">Read the treasury on-chain</button></p>
+<p>Tenant: <select id="tenant"></select> &nbsp; <button id="run">Read the live supply</button></p>
 
 <div id="pin" class="pin"></div>
 <div id="balance"></div>
@@ -77,6 +78,19 @@ function fmt(amountStr, decimals, currency) {
   return (neg ? '-' : '') + (sym ? sym + num : num + ' ' + currency);
 }
 const stagesEl = document.getElementById('stages');
+// REQ-VFIX3-003: a figure read from a ledger is information, never a pass mark (no "ok" class, no tick).
+function figure(name, detail) { const d = document.createElement('div'); d.className = 'stage figure'; d.textContent = name + ': ' + detail; stagesEl.appendChild(d); }
+// REQ-VFIX3-003: the same rule as the verifier (src/onchain.js obligationOf). XRPL omits "obligations" when nothing is
+// issued, so absent is 0; an answer about another account, a map that is not an object, or a non string amount is unreadable.
+function obligationOf(gb, issuer, currency) {
+  if (gb.account !== issuer) throw new Error('the node answered about another account');
+  if (!Object.prototype.hasOwnProperty.call(gb, 'obligations')) return '0';
+  const o = gb.obligations;
+  if (o === null || typeof o !== 'object' || Array.isArray(o)) throw new Error('obligations is not a currency map');
+  if (!Object.prototype.hasOwnProperty.call(o, currency)) return '0';
+  if (typeof o[currency] !== 'string') throw new Error('the obligation is not an amount');
+  return o[currency];
+}
 function stage(name, ok, detail) { const d = document.createElement('div'); d.className = 'stage ' + (ok ? 'ok' : 'fail'); d.textContent = name + (detail ? ' — ' + detail : ''); stagesEl.appendChild(d); return ok; }
 
 async function xrplRpc(net, method, params) {
@@ -106,7 +120,7 @@ function renderPinAndLinks(id, t) {
   const a = (href, text) => { const e = document.createElement('a'); e.href = href; e.target = '_blank'; e.rel = 'noopener'; e.textContent = text; links.appendChild(e); };
   a(exp + '/accounts/' + t.attestationAccount, '→ attestation account on the XRP Ledger');
   for (const tok of t.tokens) {
-    if (tok.chain === 'xrpl') a(exp + '/accounts/' + tok.issuer, '→ ' + tok.label + ' issuer (its obligations = the issued treasury balance)');
+    if (tok.chain === 'xrpl') a(exp + '/accounts/' + tok.issuer, '→ ' + tok.label + ' issuer (its obligations are the issued supply, a liability)');
     else if (tok.chain === 'ethereum') { const eh = ETH_EXPLORER[t.network === 'testnet' ? 'sepolia' : 'mainnet']; a(eh + '/token/' + tok.contract, '→ ' + tok.label + ' token on Etherscan'); }
   }
 }
@@ -123,28 +137,28 @@ document.getElementById('run').onclick = async () => {
     try {
       const r = await xrplRpc(t.network, 'account_tx', { account: t.attestationAccount, ledger_index_min: -1, ledger_index_max: -1, limit: 1, forward: false });
       const e = (r.transactions || [])[0]; const tx = e?.tx || e?.tx_json || {};
-      if (tx.hash) { stage('Latest attestation transaction', true, tx.hash.slice(0, 16) + '…');
+      if (tx.hash) { figure('Latest attestation transaction', tx.hash.slice(0, 16) + '…');
         const d = document.createElement('div'); d.className = 'stage info';
         d.innerHTML = '<a href="' + exp + '/transactions/' + tx.hash + '" target="_blank" rel="noopener">view attestation tx on the XRP Ledger →</a>'; stagesEl.appendChild(d); }
     } catch (e) { stage('Latest attestation transaction', false, 'XRPL read blocked (' + e.message + ') — use the links below'); }
 
-    // per-token live on-chain supply (the treasury balance)
+    // per-token live on-chain supply (a figure, not a reserve verdict)
     for (const tok of t.tokens) {
       try {
         if (tok.chain === 'xrpl') {
           const gb = await xrplRpc(t.network, 'gateway_balances', { account: tok.issuer, ledger_index: 'validated' });
-          const obl = (gb.obligations && gb.obligations[tok.currency]) || '0';
+          const obl = obligationOf(gb, tok.issuer, tok.currency);
           parts.push(tok.label + ': ' + fmt(obl, tok.decimals, tok.currency));
-          stage(tok.label + ' issued (XRPL gateway_balances)', true, fmt(obl, tok.decimals, tok.currency));
+          figure(tok.label + ' issued now (XRPL gateway_balances)', fmt(obl, tok.decimals, tok.currency));
         } else if (tok.chain === 'ethereum') {
           const supply = await ethTotalSupply(ETH_RPC[t.network === 'testnet' ? 'sepolia' : 'mainnet'], tok.contract);
           const human = scaleByDecimals(supply, tok.decimals);
           parts.push(tok.label + ': ' + fmt(human, tok.decimals, tok.currency));
-          stage(tok.label + ' totalSupply (on-chain)', true, fmt(human, tok.decimals, tok.currency));
+          figure(tok.label + ' totalSupply now (on-chain)', fmt(human, tok.decimals, tok.currency));
         }
       } catch (e) { stage(tok.label + ' on-chain read', false, e.message + ' — use the link below'); }
     }
-    document.getElementById('balance').textContent = parts.length ? ('On-chain treasury: ' + parts.join('  ·  ')) : 'On-chain read unavailable — open the ledger links below to verify directly.';
+    document.getElementById('balance').textContent = parts.length ? ('Live issued supply, not a reserve verdict: ' + parts.join('  ·  ')) : 'On-chain read unavailable — open the ledger links below to verify directly.';
   } finally { btn.disabled = false; }
 };
 

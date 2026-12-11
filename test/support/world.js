@@ -73,7 +73,10 @@ export function makeWorld({
     const signedAt = spec.signedAt || `${asOfDate}T22:00:0${i}.000Z`;
     const payload = { type: 'balance', endpoint: ENDPOINT, asOf: signedAt, ...spec.payload };
     if ('asOf' in spec.payload && spec.payload.asOf === undefined) delete payload.asOf;
-    const canonical = buildCanonicalInput({ payload, tenantId: spec.tenantId || TENANT, eventId, signedAt, endpoint: ENDPOINT });
+    const built = buildCanonicalInput({ payload, tenantId: spec.tenantId || TENANT, eventId, signedAt, endpoint: ENDPOINT });
+    // VERIFIERFIX3 (REQ-VFIX3-004): `dropSigned` leaves fields out of the SIGNED bytes (an older or foreign signer's
+    // shape), so a test can ask what the verifier does with a genuinely signed seal that never named them.
+    const canonical = spec.dropSigned ? JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(built)).filter(([k]) => !spec.dropSigned.includes(k)))) : built;
     const bytes = Buffer.from(canonical, 'utf8');
     const sig = crypto.sign('sha256', bytes, { key: privateKey, dsaEncoding: 'der' });
     seals.push({ eventId, signedAt: spec.envelopeSignedAt || signedAt, canonicalInput: bytes.toString('base64'), signature: sig.toString('base64'), publicKeyId: KID });

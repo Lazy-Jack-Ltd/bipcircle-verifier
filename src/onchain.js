@@ -16,7 +16,7 @@
 
 'use strict';
 
-import { POLICY } from './config/policy.js';
+import { sealGateOf, gateBalanceSeal, signedTimeOf } from './seals/balanceSealGate.js';
 
 const ETH_TOTAL_SUPPLY_SELECTOR = '0x18160ddd';
 const DEFAULT_FETCH_TIMEOUT_MS = 15000;
@@ -110,8 +110,30 @@ export async function getXrplIssuedSupply({ rpcUrl, issuerAddress, currencyCode,
   if (body.result.ledger_index !== ledgerIndex || body.result.validated !== true) {
     throw heightUnavailable(`asked for ${issuerAddress} obligations at validated ledger ${ledgerIndex}, the node answered for ledger ${JSON.stringify(body.result.ledger_index)} (validated=${JSON.stringify(body.result.validated)}).`);
   }
-  const obligations = body.result.obligations || {};
-  const value = obligations[currencyCode] || '0';
+  return obligationOf(body.result, { issuerAddress, currencyCode, ledgerIndex });
+}
+
+/**
+ * VERIFIERFIX3 (REQ-VFIX3-001, review H finding 8). The issued amount of `currencyCode` in a validated gateway_balances
+ * answer. XRPL defines `obligations` as "(Omitted if empty)": a missing map is an issuer with nothing issued, which is
+ * a supply of 0 (PROTOCOL.md "Supply at the anchor"). Everything else that is not a clear answer about THIS issuer is
+ * SUPPLY_HEIGHT_UNAVAILABLE (INCONCLUSIVE), never read as 0: an answer about another account, an `obligations` that is
+ * not a plain object, or an amount for the currency that is not a string.
+ */
+function obligationOf(result, { issuerAddress, currencyCode, ledgerIndex }) {
+  if (result.account !== issuerAddress) {
+    throw heightUnavailable(`asked for ${issuerAddress} obligations at ledger ${ledgerIndex}, the node answered about account ${JSON.stringify(result.account)}.`);
+  }
+  if (!Object.hasOwn(result, 'obligations')) return '0';
+  const obligations = result.obligations;
+  if (obligations === null || typeof obligations !== 'object' || Array.isArray(obligations)) {
+    throw heightUnavailable(`the ${issuerAddress} obligations at ledger ${ledgerIndex} are not a currency map (${JSON.stringify(obligations)}), so the supply cannot be read.`);
+  }
+  if (!Object.hasOwn(obligations, currencyCode)) return '0';
+  const value = obligations[currencyCode];
+  if (typeof value !== 'string') {
+    throw heightUnavailable(`the ${issuerAddress} ${currencyCode} obligation at ledger ${ledgerIndex} is not an amount string (${JSON.stringify(value)}).`);
+  }
   return value;
 }
 
@@ -185,19 +207,14 @@ export function sumBankReservesDetailed(witnessSeals, decimals, reservesCurrency
   // `asOfDate` (a UTC date string) + window are passed by the caller; when absent
   // the gate is skipped for back-compat (callers in the real verify flow MUST pass
   // them — see index.js).
-  const asOfDate = typeof opts.asOfDate === 'string' ? opts.asOfDate : null;
-  const maxSealAgeHours = Number.isFinite(opts.maxSealAgeHours) ? opts.maxSealAgeHours : POLICY.sealFreshness.maxSealAgeHours;
-  const expectedEndpoint = opts.expectedEndpoint === undefined ? POLICY.sealFreshness.balanceEndpoint : opts.expectedEndpoint;
+  const gate = sealGateOf(opts);
   // VERIFIERFIX2 B6 (REQ-VFIX2-006): when the caller passes the tenant's pinned reserve accounts, only those are
-  // summed. verify() always passes them; a direct caller that passes none keeps the old unpinned sum.
+  // summed. verify() always passes them; a direct caller that passes none keeps the old unpinned sum, which is a
+  // figure, not a verdict (VERIFIERFIX3: documented in PROTOCOL.md "Reserve").
   const pinnedKeys = Array.isArray(opts.reserveAccounts)
     ? new Set(opts.reserveAccounts.map((p) => `${p.currency} ${p.provider} ${p.bankAccountId || ''}`))
     : null;
   let unpinnedSealCount = 0;
-  const asOfEpochMs = asOfDate ? Date.parse(`${asOfDate}T00:00:00Z`) : NaN;
-  if (asOfDate && Number.isNaN(asOfEpochMs)) {
-    throw new Error(`sumBankReserves: witness asOfDate is not a valid date: ${asOfDate}`);
-  }
 
   // Collapse to one authoritative balance per account. The account key is
   // (currency, provider, accountRef) — accountRef '' for legacy seals that
@@ -218,26 +235,7 @@ export function sumBankReservesDetailed(witnessSeals, decimals, reservesCurrency
     }
     const balanceStr = payload.availableBalance;
     if (typeof balanceStr !== 'string') continue; // seal isn't a balance read; skip
-    // POR-SEAL-FRESHNESS-01: a balance seal MUST be from the balance endpoint —
-    // reject any bank-kid-signed blob of another endpoint/type being summed as a
-    // reserve. Enforced only when the caller pins expectedEndpoint (real flow does).
-    if (expectedEndpoint && payload.endpoint !== undefined && payload.endpoint !== expectedEndpoint) {
-      throw new Error(`sumBankReserves: seal ${seal.eventId} endpoint '${payload.endpoint}' is not the expected balance endpoint '${expectedEndpoint}' — a non-balance seal must not be counted as a reserve (POR-SEAL-FRESHNESS-01)`);
-    }
-    // POR-SEAL-FRESHNESS-01: gate the seal's signed timestamp to the witness date.
-    // VERIFIERFIX2 B2 (REQ-VFIX2-002): only times inside the signed bytes count. The envelope `seal.signedAt` is
-    // written by whoever built the witness and is never read here.
-    if (asOfDate) {
-      const sealTs = signedTimeOf(payload);
-      const sealMs = Date.parse(sealTs);
-      if (Number.isNaN(sealMs)) {
-        throw new Error(`sumBankReserves: seal ${seal.eventId} has no parseable signed timestamp (asOf/signedAt='${sealTs}') — cannot verify freshness (POR-SEAL-FRESHNESS-01)`);
-      }
-      const ageMs = Math.abs(sealMs - asOfEpochMs);
-      if (ageMs > maxSealAgeHours * 3600 * 1000) {
-        throw new Error(`sumBankReserves: seal ${seal.eventId} signed ${sealTs} is > ${maxSealAgeHours}h from the witness asOfDate ${asOfDate} — a stale/replayed reserve seal must not back a current supply (POR-SEAL-FRESHNESS-01: attest-then-drain-then-replay)`);
-      }
-    }
+    gateBalanceSeal(seal, payload, gate);
     const currency = typeof payload.currency === 'string' ? payload.currency : '';
     // Only count the token's reserves currency. An empty reservesCurrency means
     // "no config" — fall back to summing all currencies (still deduped).
@@ -280,12 +278,6 @@ export function sumBankReservesDetailed(witnessSeals, decimals, reservesCurrency
     total += decimalStringToMinorUnits(entry.balanceStr, decimals);
   }
   return { totalMinorUnits: total, accountCount: latestByAccount.size, matchedSealCount, unpinnedSealCount };
-}
-
-/** The seal's signed time: payload.asOf, else payload.signedAt (both inside the signed canonical bytes), else ''. */
-function signedTimeOf(payload) {
-  const t = [payload.asOf, payload.signedAt].find((v) => typeof v === 'string' && v.length > 0);
-  return t || '';
 }
 
 /**

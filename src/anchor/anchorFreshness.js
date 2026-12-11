@@ -5,8 +5,11 @@
  * Seal freshness (onchain.js) judges each seal against the witness asOfDate, and the asOfDate is chosen by the
  * producer. On its own that let an old witness, with its old asOfDate and old seals, be anchored again much later and
  * still look fresh. The ledger's close time of the anchor transaction is the one time here no producer chooses, so
- * the asOfDate (start of that UTC day) must lie within POLICY.anchorFreshness.maxAsOfDistanceHours of it, either
- * side. Outside the window, or with no close time at all, the verdict cannot be PASS: INCONCLUSIVE.
+ * the asOfDate (start of that UTC day) must lie within POLICY.anchorFreshness.maxAsOfDistanceHours of it. Outside the
+ * window, or with no close time at all, the verdict cannot be PASS: INCONCLUSIVE.
+ *
+ * VERIFIERFIX3 (REQ-VFIX3-002, D-NEW-VERIFIERFIX3, review H finding 9): the window is one sided. A witness whose date
+ * starts after its anchor closed covers a day that had not begun when it was published, so it is out of window too.
  */
 
 'use strict';
@@ -28,13 +31,13 @@ export function checkAnchorFreshness(result, { asOfDate, closeTimeMs }) {
   }
   const closeTime = new Date(closeTimeMs).toISOString();
   const asOfMs = Date.parse(`${asOfDate}T00:00:00Z`);
-  const distanceHours = Math.abs(closeTimeMs - asOfMs) / HOUR_MS;
-  const ok = Number.isFinite(asOfMs) && distanceHours <= windowHours;
+  const distanceHours = (closeTimeMs - asOfMs) / HOUR_MS;
+  const ok = Number.isFinite(asOfMs) && distanceHours >= 0 && distanceHours <= windowHours;
   result.stages.freshness = { ok: ok ? true : null, asOfDate, closeTime, windowHours };
   if (!ok) {
     result.inconclusive.push({
       stage: 'freshness',
-      reason: `ANCHOR_ASOF_OUT_OF_WINDOW: the witness covers ${asOfDate} but its anchor transaction closed at ${closeTime}, more than ${windowHours} hours away. Reserve evidence published that far from its date may be a replay of an older witness, so the verdict cannot be PASS.`,
+      reason: `ANCHOR_ASOF_OUT_OF_WINDOW: the witness covers ${asOfDate} but its anchor transaction closed at ${closeTime}, ${distanceHours < 0 ? 'before that day began' : `more than ${windowHours} hours later`}. Reserve evidence published that far from its date may be a replay of an older witness, so the verdict cannot be PASS.`,
     });
   }
 }

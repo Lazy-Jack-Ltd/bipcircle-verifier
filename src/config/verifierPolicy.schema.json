@@ -2,32 +2,82 @@
   "_note": "Closed schema for verifierPolicy.json, read by src/config/policy.js (a small checker for the subset used here: object, integer, string, const, minimum, maximum, minLength, required, additionalProperties false). Keys starting with _ are notes and are allowed everywhere.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "anchorFreshness", "sealFreshness", "ethBlockSearch"],
+  "required": [
+    "schemaVersion",
+    "anchorFreshness",
+    "sealFreshness",
+    "ethBlockSearch",
+    "reserveAtAnchor"
+  ],
   "properties": {
-    "schemaVersion": { "const": 1 },
+    "schemaVersion": {
+      "const": 1
+    },
     "anchorFreshness": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["maxAsOfDistanceHours"],
+      "required": [
+        "maxAsOfDistanceHours"
+      ],
       "properties": {
-        "maxAsOfDistanceHours": { "type": "integer", "minimum": 1, "maximum": 168 }
+        "maxAsOfDistanceHours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 168
+        }
       }
     },
     "sealFreshness": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["maxSealAgeHours", "balanceEndpoint"],
+      "required": [
+        "maxSealAgeHours",
+        "balanceEndpoint"
+      ],
       "properties": {
-        "maxSealAgeHours": { "type": "integer", "minimum": 1, "maximum": 168 },
-        "balanceEndpoint": { "type": "string", "minLength": 1 }
+        "maxSealAgeHours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 168
+        },
+        "balanceEndpoint": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "ethBlockSearch": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["maxSteps"],
+      "required": [
+        "maxSteps"
+      ],
       "properties": {
-        "maxSteps": { "type": "integer", "minimum": 8, "maximum": 256 }
+        "maxSteps": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 256
+        }
+      }
+    },
+    "reserveAtAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maxSealBeforeCloseHours",
+        "maxSealAfterCloseSeconds"
+      ],
+      "properties": {
+        "maxSealBeforeCloseHours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 48
+        },
+        "maxSealAfterCloseSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120
+        }
       }
     }
   }

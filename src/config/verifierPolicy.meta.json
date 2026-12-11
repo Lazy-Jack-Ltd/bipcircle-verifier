@@ -3,13 +3,26 @@
   "schema": "verifierPolicy.schema.json",
   "loader": "policy.js",
   "decision": "D-1044",
-  "requirements": ["REQ-VFIX2-001", "REQ-VFIX2-002", "REQ-VFIX2-003", "REQ-VFIX2-008"],
+  "requirements": [
+    "REQ-VFIX2-001",
+    "REQ-VFIX2-002",
+    "REQ-VFIX2-003",
+    "REQ-VFIX2-008",
+    "REQ-VFIX3-002"
+  ],
   "created": "2026-12-11",
   "owner": "bipcircle-verifier maintainers",
   "keys": {
-    "anchorFreshness.maxAsOfDistanceHours": "REQ-VFIX2-001, finding B2: witness date versus anchor close time",
+    "anchorFreshness.maxAsOfDistanceHours": "REQ-VFIX2-001, finding B2: witness date versus anchor close time; REQ-VFIX3-002: one sided, the witness date is never after the close",
     "sealFreshness.maxSealAgeHours": "POR-SEAL-FRESHNESS-01 and REQ-VFIX2-002: signed seal time versus witness date (was the literal 48 in index.js)",
     "sealFreshness.balanceEndpoint": "POR-SEAL-FRESHNESS-01: the only endpoint a reserve seal may come from (was the literal '/v1/balance' in index.js)",
-    "ethBlockSearch.maxSteps": "REQ-VFIX2-003, finding B1: bound on block reads when finding the Ethereum block at the anchor close time"
-  }
+    "ethBlockSearch.maxSteps": "REQ-VFIX2-003, finding B1: bound on block reads when finding the Ethereum block at the anchor close time",
+    "reserveAtAnchor.maxSealBeforeCloseHours": "REQ-VFIX3-002, review H finding 9: the one window between any summed seal and the supply height (the anchor close)",
+    "reserveAtAnchor.maxSealAfterCloseSeconds": "REQ-VFIX3-002: XRPL close time rounding allowance only (rippled close_time_resolution at most 120 s)"
+  },
+  "decisions": [
+    "D-1044",
+    "D-NEW-VERIFIERFIX3"
+  ],
+  "updated": "2026-12-11 (VERIFIERFIX3)"
 }

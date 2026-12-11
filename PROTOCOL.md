@@ -28,21 +28,35 @@ producer does not choose. Every other time is judged against them.
 
 | Rule | Code | Verdict |
 |---|---|---|
-| Witness `asOfDate` (start of that UTC day) within `anchorFreshness.maxAsOfDistanceHours` (48) of the close time, either side | `ANCHOR_ASOF_OUT_OF_WINDOW` | INCONCLUSIVE |
+| Witness `asOfDate` (start of that UTC day) at or before the close time and at most `anchorFreshness.maxAsOfDistanceHours` (48) before it | `ANCHOR_ASOF_OUT_OF_WINDOW` | INCONCLUSIVE |
 | Witness `tenantId` is the pinned `bipcircleTenantId` | `WITNESS_TENANT_MISMATCH` | FAIL |
 | Every seal's **signed** `tenantId` is the pinned `bipcircleTenantId` | `SEAL_TENANT_MISMATCH` | FAIL |
 | Each summed balance seal's **signed** time (`asOf`, else `signedAt`, inside the canonical bytes) within `sealFreshness.maxSealAgeHours` (48) of `asOfDate` | `POR-SEAL-FRESHNESS-01` | FAIL |
-| Balance seals come from `sealFreshness.balanceEndpoint` (`/v1/balance`) | `POR-SEAL-FRESHNESS-01` | FAIL |
+| Balance seals name `sealFreshness.balanceEndpoint` (`/v1/balance`) as their **signed** `endpoint`; a seal that names no endpoint is refused too | `POR-SEAL-FRESHNESS-01` | FAIL |
+| Each summed balance seal's **signed** time within the one reserve window of the anchor close time (below) | `RESERVE_SEAL_OUTSIDE_ANCHOR_WINDOW` | INCONCLUSIVE |
 
 The envelope `signedAt` of a seal is not signed and is never read. Of several reads of one account, the one with the
 latest signed time counts.
+
+### One window between the reserve and the supply
+
+The supply is read at the anchor close (next section). Every summed balance seal's signed time `t` must satisfy
+
+    close - reserveAtAnchor.maxSealBeforeCloseHours (24 h)  <=  t  <=  close + reserveAtAnchor.maxSealAfterCloseSeconds (120 s)
+
+so no reserve figure is more than one configured window away from the supply it is compared with. The 120 seconds
+after the close only cover XRPL close time rounding (rippled `close_time_resolution` is at most 120 s): the witness is
+hashed into the anchor, so an honest seal is never signed after the anchor closed. The 48 hour rules above still apply
+as well; they no longer bound the reserve against the supply on their own (before 0.8.2 the two together allowed about
+96 hours). An anchor with no close time refuses every seal.
 
 ## Reserve
 
 Only balance seals from an account pinned in `src/tenants.json` `reserveAccounts` are summed. A pin is
 `{ currency, provider, bankAccountId }`; `bankAccountId: null` means the provider's one account whose seals carry no
 account reference (`bankAccountId`, `accountId` or `connectionId` in the signed payload). Seals from other accounts
-are counted as `unpinnedSealCount` and left out.
+are counted as `unpinnedSealCount` and left out. `sumBankReserves` called directly without `reserveAccounts` or
+`anchorCloseTimeMs` returns a figure, not a verdict: only `verify()` applies every rule here.
 
 | Rule | Code | Verdict |
 |---|---|---|
@@ -60,6 +74,13 @@ named. A sealed balance of zero against a supply of zero is PASS, because the ev
 | XRPL issued currency | `gateway_balances` obligations of the token issuer | `ledger_index` of the anchor transaction |
 | ERC-20 | `eth_call totalSupply()` | the last block whose timestamp is at or before the anchor close time |
 
+XRPL's `gateway_balances` omits `obligations` when the issuer has issued nothing ("Omitted if empty", XRPL
+reference for `gateway_balances`), and omits a currency it has not issued. The verifier reads exactly that as a
+supply of 0, and nothing else: the answer must name the issuer asked about (`account`), `obligations` when present
+must be a currency map, and the currency's amount when present must be a string. Any other shape is
+`SUPPLY_HEIGHT_UNAVAILABLE` (INCONCLUSIVE), never 0. The XRPL supply is only as good as the node that answers: pick a
+node you trust with `--rpc-url`, as for every other ledger read.
+
 The Ethereum block is found by a bracketed search (`eth_getBlockByNumber`), never guessed: block `b` with
 `time(b) <= close < time(b + 1)`, at most `ethBlockSearch.maxSteps` reads. Every block answer must carry the number
 asked for; an XRPL answer must name the ledger asked for and be validated.
@@ -74,8 +95,9 @@ archive Ethereum node.
 
 ## What the producer must provide
 
-- Anchor each witness close to its date: within 48 hours of the start of `asOfDate` (UTC).
+- Anchor each witness close to its date: at or after the start of `asOfDate` (UTC) and within 48 hours of it.
+- Seal every reserve account at most 24 hours before the anchor closes, and never after it.
 - Sign `tenantId` into every seal (the canonical form already requires it) and anchor only seals of that tenant.
-- Sign `asOf` (or `signedAt`) into every balance seal.
+- Sign `asOf` (or `signedAt`) and `endpoint` into every balance seal.
 - Seal the reserve accounts the verifier pins, and sign `bankAccountId` into balance seals when a provider holds
   more than one account, so each reserve account can be pinned by id.
