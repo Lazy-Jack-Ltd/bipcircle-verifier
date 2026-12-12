@@ -62,6 +62,8 @@ import { runSupplyStage } from './supply/supplyStage.js';
 import { checkAnchorFreshness } from './anchor/anchorFreshness.js';
 import { checkSealTenants } from './seals/sealTenant.js';
 
+export { verifyAttestationPack } from './attestationPack.js';
+
 export async function verify({
   txHash,
   tenantId,

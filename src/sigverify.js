@@ -20,7 +20,8 @@
  *     verified as above.
  *   - The ML-DSA-65 entry's kid must be in the pinned deployment's key list (the caller
  *     has already required every kid to match the pinned kidPattern) and the signature
- *     is verified with node:crypto (pure ML-DSA, no digest, no context).
+ *     is verified with node:crypto (pure ML-DSA, no digest, no context) by verifyMlDsa65.
+ *     Reserve attestation packs call that same function. There is no second ML-DSA verify.
  *   - If this Node has no ML-DSA (Node < 24.7), the PQ signature is reported as
  *     'unchecked' ("present, not checked on this Node"), the seal's verdict rests on
  *     ES256 plus the structural and kid checks, and the report says so. It never
@@ -79,7 +80,8 @@ export function importMlDsaJwk(jwk) {
   return { pub, keyObject };
 }
 
-function verifyMlDsa65(keyObject, bytes, sigBytes) {
+/** The one ML-DSA-65 verify in this package (pure, no digest). Seals and attestation packs both call it. */
+export function verifyMlDsa65(keyObject, bytes, sigBytes) {
   return crypto.verify(null, bytes, keyObject, sigBytes);
 }
 
