@@ -1,0 +1,7 @@
+{
+  "$schema": "./nodeRuntime.schema.json",
+  "version": "26.15.1",
+  "confirmed": "2026-12-18",
+  "source": "https://nodejs.org/dist/index.json",
+  "images": {}
+}

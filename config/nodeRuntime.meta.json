@@ -1,0 +1,6 @@
+{
+  "origin": "bipcircle-verifier",
+  "what": "The one Node pin. CI, package.json engines, the lock root and .nvmrc must match it.",
+  "images": "No container image in this repo.",
+  "firebase": "Not a Firebase Functions package."
+}
