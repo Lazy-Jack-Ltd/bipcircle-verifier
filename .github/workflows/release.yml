@@ -1,3 +1,4 @@
+# Manual only – no automatic runs on PRs or pushes. Trigger via workflow_dispatch when you want to test.
 name: release
 
 # Triggers:
@@ -12,9 +13,6 @@ name: release
 #     consumers that vendor the source instead of installing from npm
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -24,6 +22,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    environment: production
     steps:
       - name: Checkout
         uses: actions/checkout@v4
