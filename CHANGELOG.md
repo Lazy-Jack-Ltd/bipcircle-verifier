@@ -9,6 +9,8 @@ All notable changes to `@lazyjackorg/bipcircle-verifier`.
 
 ## [Unreleased] — to be released as 0.8.2 (not published)
 
+- **Built, tested and released on Node 26.15.1** (`.nvmrc`, `config/nodeRuntime.json`). `engines` is unchanged (`>=20`).
+
 - **Dual signature on a reserve attestation pack.** A pack with `signatureEnvelope` is checked in `src/attestationPack.js` and fails closed unless the envelope is `pq-dual-sign.v1`, the record is `reserve-attestation-pack`, both signatures verify over the same statement (classical `EC_SIGN_P256_SHA256` under the configured HSM key version, ML-DSA-65 under the composed `-pq` version, signature length checked with the seal verifier's one ML-DSA verify), and both public keys are present. A pack with no `signatureEnvelope` keeps the one digest signature check.
 
 **Reserve and supply within one window (VERIFIERFIX3, D-1048).** From the hostile second review (Grok, review H findings 8 to 11).

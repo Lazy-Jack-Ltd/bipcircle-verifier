@@ -1,0 +1,7 @@
+{
+  "origin": "bipcircle-verifier",
+  "what": "The one Node pin (D-1938). CI, the release workflow and .nvmrc name version; test/nodeRuntimePin.test.js fails when one of them differs.",
+  "libraryEngines": "What a user of this published package is told in package.json and the lock root. It is not the tested version: the package is built, tested and released on version.",
+  "images": "No container image in this repo.",
+  "firebase": "Not a Firebase Functions package."
+}
